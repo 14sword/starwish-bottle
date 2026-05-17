@@ -36,12 +36,9 @@ jobs:
         run: |
           rm -rf www
           mkdir -p www
-          cp index.html styles.css app.js api.js audio-engine.js auth.js \
-             config.js db.js i18n.js mood-tracker.js notifications.js \
-             payment.js quotas.js safety.js server.js sw.js user-system.js \
-             ai-quality.js admin.html package.json capacitor.config.json www/
+          cp index.html styles.css app.js api.js audio-engine.js \
+             user-system.js mood-tracker.js i18n.js sw.js manifest.json www/
           cp icon.svg www/ 2>/dev/null || true
-          cp manifest.json www/ 2>/dev/null || true
 
       - name: Add Android platform
         run: npx cap add android || echo "Platform already exists"

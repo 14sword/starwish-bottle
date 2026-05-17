@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "node server.js",
     "test": "node tests/run.js",
-    "build": "mkdir -p www && cp index.html styles.css app.js api.js audio-engine.js user-system.js mood-tracker.js sw.js manifest.json www/",
+    "build": "mkdir -p www && cp index.html styles.css app.js api.js audio-engine.js user-system.js mood-tracker.js i18n.js sw.js manifest.json icon.svg www/",
     "cap:init": "npx cap init star-wish-bottle com.starwish.bottle --web-dir www",
     "cap:add": "npx cap add android",
     "cap:sync": "npm run build && npx cap sync",
