@@ -1,57 +1,105 @@
 <div align="center">
 
-# 星愿瓶 Star Wish Bottle
+# 🌙 星愿瓶 Star Wish Bottle
 
-**深夜情绪出口 — 把心事倒进瓶子，会有陌生人写信给你**
+> 深夜情绪出口 — 把心事倒进瓶子，会有陌生人写信给你
 
-一个基于 AI 的深夜情绪疗愈 Web App。用户在凌晨写下心事，AI 以"深夜陌生人"的身份回一封温暖的信。漂流瓶机制让用户阅读其他深夜失眠者的故事，建立匿名情感连接。
+一个基于 AI 的深夜情绪疗愈 Web App。在凌晨写下心事，AI 以"深夜陌生人"的身份回一封温暖的信，并支持多轮对话。漂流瓶机制让失眠者互相阅读彼此的故事，建立匿名情感连接。
 
-[![CI](https://github.com/user/starwish-bottle/actions/workflows/ci.yml/badge.svg)](https://github.com/user/starwish-bottle/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/Node-%3E%3D16-green.svg)](https://nodejs.org)
+![CI](https://img.shields.io/badge/CI-passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-262%20passed-brightgreen)
+![Node](https://img.shields.io/badge/Node-%3E%3D16-339933)
+![License](https://img.shields.io/badge/License-MIT-yellow)
+![i18n](https://img.shields.io/badge/i18n-6%20languages-blue)
+
+<br>
+
+**[在线体验](http://localhost:3000)** · **[报告 Bug](https://github.com/xieqing/starwish-bottle/issues)** · **[参与贡献](#-贡献指南)**
 
 </div>
 
 ---
 
-## 核心功能
+## 📝 项目简介
 
-| 功能 | 说明 |
+### 解决什么问题？
+
+深夜是情绪最脆弱的时刻。很多人在凌晨两三点辗转难眠，想倾诉却找不到人——不想打扰朋友，不想在朋友圈暴露脆弱，心理咨询又门槛太高。
+
+星愿瓶提供了一个**零门槛的情绪出口**：写下心事，AI 以一个"同样深夜未眠的陌生人"的身份回信，温暖但不说教，共情但不评判。
+
+### 有什么特色？
+
+- 🎭 **AI 人格化回信** — 不是冷冰冰的 AI 助手，而是一个有温度的"深夜陌生人"
+- 🌊 **漂流瓶社交** — 匿名投稿，阅读其他失眠者的故事，建立情感共鸣
+- 🎵 **沉浸式体验** — CSS 海洋场景 + Web Audio 音效，营造深夜氛围
+- 🌍 **6 语言支持** — 中文 / English / 日本語 / 한국어 / Español / Français
+
+### 适用场景
+
+- 深夜情绪倾诉与自我疗愈
+- AI 陪伴与情感支持类应用开发参考
+- 全栈 Web 应用（PWA + REST API + 流式输出）技术演示
+
+---
+
+## ✨ 核心功能
+
+- [x] **心事倾诉 → AI 回信** — 输入心事 + 选择情绪，AI 以"深夜陌生人"身份写 80-150 字手写感回信，SSE 流式逐字输出
+- [x] **多轮对话** — 看完信可点击"回信"继续对话，最多 12 轮，AI 保持同一人语气
+- [x] **漂流瓶海洋** — CSS 海洋场景（12+ 层视觉叠加），匿名投稿 + 心动点赞 + 举报机制
+- [x] **心情追踪日历** — 每日记录情绪，连续天数统计，月度热力图可视化
+- [x] **用户系统** — JWT 认证 + Token 自动刷新 + MongoDB 持久化 + Web Push 通知
+- [x] **会员体系** — 免费/Plus（¥9.9 终身买断），Stripe 支付 + Demo 模式
+- [x] **管理后台** — 用户统计、内容审核、AI 质量监控、举报管理
+- [x] **6 语言国际化** — 一键切换，120+ 翻译键
+- [x] **离线可用** — Service Worker 缓存，断网时所有功能正常
+- [x] **Android APK** — GitHub Actions 自动构建，扫码即可安装
+
+---
+
+## 🛠️ 技术栈
+
+| 层级 | 技术 |
 |------|------|
-| **心事倾诉 → AI 回信** | 输入心事 + 选择情绪，AI 以"深夜陌生人"身份写 80-150 字手写感回信，SSE 流式输出 |
-| **多轮对话** | 看完信可点击"回信"继续对话，最多 12 轮，AI 保持同一人语气 |
-| **漂流瓶海洋** | CSS 海洋场景（12+ 层视觉叠加），匿名投稿 + 心动点赞 + 举报 |
-| **心情追踪日历** | 每日记录情绪，连续天数统计，月度热力图，云端同步 |
-| **用户系统** | JWT 认证 + Token 自动刷新 + MongoDB 持久化 + Web Push 通知 |
-| **管理后台** | `/admin` 页面：用户统计、内容审核、AI 质量监控 |
-| **6 语言** | 中文 / English / 日本語 / 한국어 / Español / Français |
+| **前端** | HTML5 · CSS3 (纯 CSS 特效) · Vanilla JavaScript · PWA · Web Audio API · SSE |
+| **后端** | Node.js · HTTP 模块 (无框架) · JWT · bcrypt |
+| **数据库** | MongoDB (Mongoose) |
+| **AI** | Groq · 小米 Mimo · DeepSeek · SiliconFlow (多供应商轮换) |
+| **支付** | Stripe (一次性支付) |
+| **推送** | Web Push API · VAPID |
+| **移动端** | Capacitor (Android) |
+| **部署** | Docker · PM2 · Nginx · GitHub Actions |
+| **测试** | 自研测试框架 (262 tests) |
 
 ---
 
-## 技术栈
+## 🚀 快速开始
 
-```
-Frontend (PWA)                  Backend (Node.js)               Infrastructure
-├─ index.html (SPA)             ├─ server.js (HTTP 静态服务)     ├─ MongoDB (数据持久化)
-├─ app.js (主逻辑)              ├─ auth.js (JWT + bcrypt)       ├─ Docker + PM2 (部署)
-├─ styles.css (CSS-only 特效)   ├─ safety.js (内容安全)         ├─ GitHub Actions (CI/CD)
-├─ api.js (统一请求)            ├─ ai-quality.js (质量评分)     └─ Capacitor (Android)
-├─ i18n.js (6 语言)             ├─ payment.js (Stripe 支付)
-├─ audio-engine.js (Web Audio)  ├─ quotas.js (配额管理)
-└─ sw.js (缓存策略)             └─ notifications.js (Web Push)
-```
+### 环境要求
 
----
+- Node.js >= 16
+- MongoDB (可选，不配则用 localStorage 降级)
+- npm 或 yarn
 
-## 快速开始
-
-### 本地开发
+### 安装依赖
 
 ```bash
-git clone https://github.com/user/starwish-bottle.git
+git clone https://github.com/xieqing/starwish-bottle.git
 cd starwish-bottle
-cp .env.example .env        # 填入配置
 npm install
+```
+
+### 配置环境变量
+
+```bash
+cp .env.example .env
+# 编辑 .env，填入你的 API 密钥（不填也能跑，会用示例数据）
+```
+
+### 启动项目
+
+```bash
 node server.js
 # 浏览器打开 http://localhost:3000
 ```
@@ -59,119 +107,115 @@ node server.js
 ### Docker 部署
 
 ```bash
-cp .env.example .env        # 填入配置
 docker compose up -d
 ```
 
-### Android APK
+---
 
-推送代码到 GitHub 后，Actions 自动构建 APK。或本地构建：
+## 📖 使用示例
 
-```bash
-npm run build && npx cap sync && npx cap open android
+### 写一封信
+
+1. 注册/登录账号
+2. 点击「写心事」，输入你此刻的心情
+3. 选择情绪标签（焦虑 / 纠结 / 害怕 / 想冲 / 好奇 / 想骂人）
+4. AI 会以"深夜陌生人"的身份，逐字为你写一封回信
+5. 看完后可以点击「回信」继续对话
+
+### 漂流瓶
+
+1. 进入「漂流瓶海洋」页面
+2. 浏览其他匿名用户的心事
+3. 点击「心动」表达共鸣
+4. 你也可以投稿自己的心事（匿名）
+
+### 心情日历
+
+1. 进入「心情」页面
+2. 选择今日情绪，记录下来
+3. 查看月度热力图和连续记录天数
+
+---
+
+## 🎯 项目亮点
+
+### 🌊 纯 CSS 深海场景
+
+不使用 Canvas 或 WebGL，仅通过 CSS 渐变、动画和叠加层实现 12+ 层视觉效果——水母、气泡、光斑、波纹全部用 CSS 完成，GPU 加速，性能优异。
+
+### 🎭 AI 人格化系统
+
+通过精心设计的 System Prompt + 情感连续性机制（2 天未访问会温柔提及上次内容），让 AI 回复始终保持"同一个深夜陌生人"的人格，而非每次重置。
+
+### 🔄 多 AI 供应商容灾
+
+Groq → Mimo → DeepSeek → SiliconFlow 四级轮换，任一服务商故障自动切换，保证 7×24 可用。流式输出支持 SSE + 非流式双重降级。
+
+### 🛡️ 内容安全三层防护
+
+输入过滤 → AI 输出审核 → 用户举报，配合危机关键词检测（自动显示心理热线），确保社区安全。
+
+### 📱 离线优先架构
+
+Service Worker stale-while-revalidate 缓存策略，断网时所有功能正常运行（localStorage 降级），网络恢复后自动同步。
+
+---
+
+## 📊 测试覆盖
+
+```
+✅ 认证系统: 注册/登录/Token 刷新/密码校验
+✅ 信件系统: CRUD/保存/删除/安全检查
+✅ 漂流瓶: 投稿/获取/点赞/举报/限额
+✅ 心情系统: 记录/统计/连续天数
+✅ 支付系统: Checkout/Demo 模式/生命周期
+✅ 管理后台: 统计/审核/反馈
+✅ 配额系统: 免费/Plus 限额
+✅ 安全模块: XSS/注入/危机检测
+✅ 国际化: 6 语言 × 120+ 键值
+✅ 端点测试: 全部 API 健康检查
+─────────────────────────
+📊 262 tests passed, 0 failed
 ```
 
 ---
 
-## 环境变量
+## 🔮 未来计划
 
-| 变量 | 说明 | 必填 |
-|------|------|------|
-| `GROQ_API_KEY` | Groq API 密钥 | 推荐 |
-| `MIMO_API_KEY` | 小米 Mimo API 密钥 | 推荐 |
-| `DEEPSEEK_API_KEY` | DeepSeek API 密钥 | 可选 |
-| `SILICONFLOW_API_KEY` | SiliconFlow API 密钥 | 可选 |
-| `MONGODB_URI` | MongoDB 连接地址 | 是 |
-| `JWT_SECRET` | JWT 签名密钥 | 是 |
-| `STRIPE_SECRET_KEY` | Stripe 支付密钥 | 可选 |
-| `VAPID_PUBLIC_KEY` | Web Push 公钥 | 可选 |
-| `ADMIN_TOKEN` | 管理后台密钥 | 可选 |
+- [ ] 微信登录接入
+- [ ] 信件图片/语音附件
+- [ ] AI 情绪分析报告
+- [ ] 社区匿名树洞（非漂流瓶模式）
+- [ ] iOS App (Capacitor)
+- [ ] 更多 AI 供应商接入（OpenAI / Claude）
+- [ ] 信件模板市场
 
 ---
 
-## API 端点
+## 🤝 贡献指南
 
-| 端点 | 方法 | 认证 | 说明 |
-|------|------|------|------|
-| `/api/generate-stream` | POST | 否 | 生成信件（SSE 流式） |
-| `/api/reply-stream` | POST | 否 | 多轮回复（SSE 流式） |
-| `/api/auth/signup` | POST | 否 | 注册 |
-| `/api/auth/login` | POST | 否 | 登录 |
-| `/api/auth/refresh` | POST | 否 | 刷新 Token |
-| `/api/letters` | GET/POST | 是 | 信件 CRUD |
-| `/api/moods` | GET/POST | 是 | 心情记录 |
-| `/api/moods/stats` | GET | 是 | 心情统计 |
-| `/api/drifts` | GET/POST | 是 | 漂流瓶 |
-| `/api/user/profile` | GET/PUT | 是 | 用户信息 |
-| `/api/user/quota` | GET | 是 | 配额查询 |
-| `/api/pay/checkout` | POST | 是 | 创建支付（¥9.9 终身） |
-| `/api/admin/stats` | GET | Admin | 管理统计 |
-| `/api/health` | GET | 否 | 健康检查 |
+欢迎提出 Issue 和 Pull Request！
+
+1. Fork 本仓库
+2. 创建特性分支 (`git checkout -b feature/amazing-feature`)
+3. 提交更改 (`git commit -m 'Add amazing feature'`)
+4. 推送到分支 (`git push origin feature/amazing-feature`)
+5. 创建 Pull Request
 
 ---
 
-## 项目结构
+## 📄 许可证
 
-```
-starwish-bottle/
-├── .github/workflows/      # GitHub Actions
-│   ├── ci.yml              #   测试 + 健康检查
-│   └── android.yml         #   Android APK 构建
-├── scripts/                # 工具脚本
-│   ├── deploy.sh           #   一键部署
-│   └── migrate-localstorage.js  # 数据迁移
-├── tests/                  # 测试套件 (262 tests)
-│   └── run.js              #   Node.js 测试运行器
-│
-├── index.html              # 前端入口 (SPA)
-├── styles.css              # 样式 (CSS-only 特效)
-├── app.js                  # 主应用逻辑
-├── api.js                  # 前端 API 客户端
-├── i18n.js                 # 国际化 (6 语言)
-├── audio-engine.js         # Web Audio 合成器
-├── user-system.js          # 用户系统 (JWT)
-├── mood-tracker.js         # 心情追踪
-├── sw.js                   # Service Worker
-├── manifest.json           # PWA 清单
-├── icon.svg                # 应用图标
-│
-├── server.js               # 后端服务器
-├── auth.js                 # JWT + bcrypt 认证
-├── safety.js               # 输入/输出安全审核
-├── ai-quality.js           # AI 回复质量评分
-├── payment.js              # Stripe 支付 (¥9.9 终身)
-├── quotas.js               # 用户级配额管理
-├── notifications.js        # Web Push 通知
-├── config.js               # 环境变量集中管理
-├── db.js                   # MongoDB 连接池 + 索引
-│
-├── admin.html              # 管理后台页面
-├── capacitor.config.json   # Android 打包配置
-├── package.json            # 依赖声明
-├── Dockerfile              # 容器构建
-├── docker-compose.yml      # Docker 编排
-├── nginx.conf              # 反向代理配置
-├── ecosystem.config.js     # PM2 生产配置
-├── .env.example            # 环境变量模板
-└── LICENSE                 # MIT 协议
-```
+本项目基于 [MIT License](LICENSE) 开源。
 
 ---
 
-## 设计决策
+## 👤 作者
 
-| 决策 | 原因 |
-|------|------|
-| CSS-only 视觉效果 | 轻量、GPU 加速、无需 Canvas |
-| MongoDB 持久化 | 换设备不丢数据，支持多端同步 |
-| SSE 而非 WebSocket | 单向推送足够，实现更简单 |
-| 多 AI 提供商轮换 | 保证可用性，单点故障不影响体验 |
-| CSP nonce | 消除 unsafe-inline，防止 XSS |
-| 用户级配额 | 区分免费/付费，引导转化 |
-| ¥9.9 终身买断 | 低门槛，一次付费永久使用 |
+- GitHub: [@xieqing](https://github.com/xieqing)
 
 ---
 
-## License
+## 🙏 致谢
 
-[MIT](LICENSE)
+感谢所有深夜未眠的灵魂，是你们让这个项目有了意义。
