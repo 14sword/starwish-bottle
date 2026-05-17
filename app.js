@@ -1,22 +1,6 @@
 /**
- * 星愿瓶 — 孤独经济·深夜情绪出口
- * v2: 逻辑修复 + 交互升级 + 心理学设计
- *
- * 修复：
- * - streaming 文字现在在等待页可见
- * - submit/save 双击防抖
- * - AbortController + 客户端超时
- * - fallback 保留 history
- * - localStorage QuotaExceededError 捕获
- * - setInterval 清理
- * - escapeHtml 优化
- * - mood chip 单一事件绑定
- * - 键盘支持 (Enter/Escape)
- * - 输入节奏→音频联动
- * - 打字粒子效果
- * - mood 氛围切换
- * - 时间感知问候
- * - 凌晨3点彩蛋
+ * 星愿瓶 — 深夜情绪出口
+ * v4.1.0: 前后端接入 + JWT 认证 + 多 AI 供应商 + 6 语言
  */
 
 const CONFIG = {
@@ -572,7 +556,6 @@ async function startStreaming() {
         if (e.name === 'AbortError') {
             state.letterText = I18n.t('error.timeout');
         } else {
-            console.warn('流式失败，尝试普通请求:', e.message);
             try {
                 var fbCtrl = new AbortController();
                 var fbTimer = setTimeout(function() { fbCtrl.abort(); }, 45000);
@@ -685,7 +668,6 @@ function initLetter() {
             showToast(I18n.t('toast.saved'), 'success');
             if (state.soundOn && window.audioEngine) window.audioEngine.playSaveChime();
         } catch (e) {
-            console.warn('保存失败:', e.message);
             if (e.name === 'QuotaExceededError') {
                 showToast(I18n.t('toast.quota_letters'), 'error');
             } else {
@@ -915,7 +897,6 @@ async function startReplyStream(userReply, history) {
             }
         }
     } catch (e) {
-        console.warn('[Reply] 流式失败:', e.name, e.message);
         // Try non-streaming fallback for ALL errors (timeout, network, parse)
         try {
             var fbController = new AbortController();
@@ -935,7 +916,6 @@ async function startReplyStream(userReply, history) {
             if (!res.ok || data.error) throw new Error(data.error || I18n.t('error.request'));
             fullText = data.content || I18n.t('error.thinking');
         } catch (e2) {
-            console.error('[Reply] 所有方式失败:', e2.message);
             if (e2.name === 'AbortError') {
                 fullText = I18n.t('error.network');
             } else {
@@ -2697,10 +2677,10 @@ async function init() {
     // Each init isolated with try-catch
     var inits = [initBottle, initPour, initWait, initLetter, initDrift, initLetterbox, initLogin, initOnboard, initProfile];
     inits.forEach(function(fn) {
-        try { fn(); } catch (e) { console.warn('[Init] ' + fn.name + ' failed:', e); }
+        try { fn(); } catch (e) { /* init error */ }
     });
 
-    try { initEvents(); } catch (e) { console.warn('[Init] initEvents failed:', e); }
+    try { initEvents(); } catch (e) { /* init error */ }
 
     // Keyboard dismiss: restore scroll position
     if (window.visualViewport) {
@@ -2869,20 +2849,14 @@ async function handleCheckout(plan) {
         var data = await raw.json();
         if (data && data.url) {
             window.location.href = data.url;
-        } else if (data && data.error) {
-            // Stripe not configured or server error — demo mode: upgrade locally
-            user.plan = plan;
-            localStorage.setItem('starwish_user', JSON.stringify(user));
-            showToast(I18n.t('subscribe.upgrade_demo'), 'success');
-            go('profile');
+            return;
         }
-    } catch (e) {
-        // Server unreachable — demo mode: upgrade locally
-        user.plan = plan;
-        localStorage.setItem('starwish_user', JSON.stringify(user));
-        showToast(I18n.t('subscribe.upgrade_demo'), 'success');
-        go('profile');
-    }
+    } catch (e) { /* offline or server error */ }
+    // Demo mode: upgrade locally when Stripe not configured or server unreachable
+    user.plan = plan;
+    localStorage.setItem('starwish_user', JSON.stringify(user));
+    showToast(I18n.t('subscribe.upgrade_demo'), 'success');
+    go('profile');
 }
 
 // Handle payment success/cancel redirect
