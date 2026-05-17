@@ -6,7 +6,7 @@
 
 一个基于 AI 的深夜情绪疗愈 Web App。在凌晨写下心事，AI 以"深夜陌生人"的身份回一封温暖的信，并支持多轮对话。漂流瓶机制让失眠者互相阅读彼此的故事，建立匿名情感连接。
 
-![CI](https://img.shields.io/badge/CI-passing-brightgreen)
+[![CI](https://github.com/14sword/starwish-bottle/actions/workflows/ci.yml/badge.svg)](https://github.com/14sword/starwish-bottle/actions/workflows/ci.yml)
 ![Tests](https://img.shields.io/badge/Tests-262%20passed-brightgreen)
 ![Node](https://img.shields.io/badge/Node-%3E%3D16-339933)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
@@ -85,7 +85,7 @@
 ### 安装依赖
 
 ```bash
-git clone https://github.com/xieqing/starwish-bottle.git
+git clone https://github.com/14sword/starwish-bottle.git
 cd starwish-bottle
 npm install
 ```
@@ -212,7 +212,7 @@ Service Worker stale-while-revalidate 缓存策略，断网时所有功能正常
 
 ## 👤 作者
 
-- GitHub: [@xieqing](https://github.com/xieqing)
+- GitHub: [@14sword](https://github.com/14sword)
 
 ---
 
