@@ -1,0 +1,60 @@
+name: Android APK Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:  # manual trigger
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install npm dependencies
+        run: npm install
+
+      - name: Install Capacitor
+        run: npm install @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Prepare web assets
+        run: |
+          rm -rf www
+          mkdir -p www
+          cp index.html styles.css app.js api.js audio-engine.js auth.js \
+             config.js db.js i18n.js mood-tracker.js notifications.js \
+             payment.js quotas.js safety.js server.js sw.js user-system.js \
+             ai-quality.js admin.html package.json capacitor.config.json www/
+          cp icon.svg www/ 2>/dev/null || true
+          cp manifest.json www/ 2>/dev/null || true
+
+      - name: Add Android platform
+        run: npx cap add android || echo "Platform already exists"
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        run: cd android && ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: starwish-bottle-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [18, 20, 22]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run server tests
+        run: node tests/run.js
+        env:
+          GROQ_API_KEY: test-key
+
+      - name: Check server starts
+        run: |
+          timeout 5 node server.js &
+          sleep 2
+          curl -sf http://localhost:3000/api/health || exit 1
+          curl -sf http://localhost:3000/ > /dev/null || exit 1
+          kill %1 2>/dev/null || true
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for syntax errors
+        run: |
+          node --check server.js
+          node --check app.js
+          node --check audio-engine.js
+          node --check user-system.js
+          node --check mood-tracker.js
+          node --check i18n.js
+          node --check sw.js

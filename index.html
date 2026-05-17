@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="星愿瓶">
+    <meta name="theme-color" content="#060a14">
+    <meta name="description" content="把心事倒进瓶子，会有陌生人写信给你。深夜情绪出口，温暖每一个睡不着的夜晚。">
+    <meta property="og:title" content="星愿瓶">
+    <meta property="og:description" content="把心事倒进瓶子，会有陌生人写信给你">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="icon.svg">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="星愿瓶">
+    <meta name="twitter:description" content="把心事倒进瓶子，会有陌生人写信给你">
+    <meta name="twitter:image" content="icon.svg">
+    <title>星愿瓶</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="manifest" href="manifest.json">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@300;400;600&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=4.0.0">
+</head>
+<body>
+    <a href="#app" class="sr-only" style="position:absolute;top:-100px;left:0;z-index:10000;background:var(--warm);color:#000;padding:8px 16px;" onfocus="this.style.top='0'" onblur="this.style.top='-100px'" data-i18n="nav.skip">跳到主要内容</a>
+
+    <!-- Starfield Background -->
+    <div class="starfield" id="starfield" aria-hidden="true">
+        <!-- Aurora layers -->
+        <div class="aurora"></div>
+        <div class="aurora aurora-2"></div>
+        <!-- Nebula clouds -->
+        <div class="nebula nebula-1"></div>
+        <div class="nebula nebula-2"></div>
+        <div class="nebula nebula-3"></div>
+        <!-- Floating light orbs -->
+        <div class="float-orb float-orb-1"></div>
+        <div class="float-orb float-orb-2"></div>
+        <div class="float-orb float-orb-3"></div>
+        <div class="float-orb float-orb-4"></div>
+        <div class="float-orb float-orb-5"></div>
+        <!-- Shooting stars -->
+        <div class="shooting-star ss-1"></div>
+        <div class="shooting-star ss-2"></div>
+        <div class="shooting-star ss-3"></div>
+        <div class="shooting-star ss-4"></div>
+        <div class="shooting-star ss-5"></div>
+        <div class="shooting-star ss-6"></div>
+        <div class="shooting-star ss-bolide"></div>
+    </div>
+
+    <!-- Ambient Sound Toggle -->
+    <button id="sound-btn" class="sound-btn" data-i18n-aria="nav.aria_sound" aria-label="音效开关">
+        <svg class="icon-sound-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg class="icon-sound-off" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+    </button>
+
+    <!-- App Container -->
+    <main class="app" id="app">
+
+        <!-- ONBOARD: First-Time Guide -->
+        <section id="page-onboard" class="page" data-i18n-aria="onboard.aria" aria-label="欢迎引导">
+            <button class="onboard-skip" id="btn-onboard-skip" data-i18n="onboard.skip">跳过</button>
+            <div class="onboard-steps" id="onboard-steps">
+                <div class="onboard-step active" data-step="1">
+                    <div class="onboard-illustration">
+                        <div class="onboard-moon"></div>
+                        <div class="onboard-stars" aria-hidden="true">
+                            <span class="ob-star s1"></span>
+                            <span class="ob-star s2"></span>
+                            <span class="ob-star s3"></span>
+                        </div>
+                        <p class="onboard-emoji">🌙</p>
+                    </div>
+                    <h2 class="onboard-title" data-i18n="onboard.step1_title">深夜睡不着？</h2>
+                    <p class="onboard-desc" data-i18n="onboard.step1_desc">有些话，白天说不出口<br>但深夜可以</p>
+                </div>
+                <div class="onboard-step" data-step="2">
+                    <div class="onboard-illustration">
+                        <div class="onboard-bottle-wrap">
+                            <svg viewBox="0 0 120 200" class="onboard-bottle-svg" aria-hidden="true">
+                                <defs>
+                                    <linearGradient id="ob-glass" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="rgba(180,210,240,0.3)"/>
+                                        <stop offset="100%" stop-color="rgba(160,190,230,0.2)"/>
+                                    </linearGradient>
+                                </defs>
+                                <path d="M44 40 Q44 52 32 60 L32 155 Q32 170 48 170 L72 170 Q88 170 88 155 L88 60 Q76 52 76 40 Z"
+                                      fill="url(#ob-glass)" stroke="rgba(180,210,240,0.4)" stroke-width="1"/>
+                                <rect x="44" y="28" width="32" height="12" rx="2" fill="rgba(180,210,240,0.15)" stroke="rgba(180,210,240,0.3)" stroke-width="0.5"/>
+                                <rect x="41" y="16" width="38" height="14" rx="4" fill="#c4956a" opacity="0.7"/>
+                            </svg>
+                            <div class="onboard-pour-drop"></div>
+                        </div>
+                    </div>
+                    <h2 class="onboard-title" data-i18n="onboard.step2_title">倒进瓶子</h2>
+                    <p class="onboard-desc" data-i18n="onboard.step2_desc">写下此刻的心情<br>不用担心，没人知道是你</p>
+                </div>
+                <div class="onboard-step" data-step="3">
+                    <div class="onboard-illustration">
+                        <div class="onboard-letter-wrap">
+                            <div class="onboard-letter">
+                                <div class="onboard-letter-fold"></div>
+                                <p class="onboard-letter-text" data-i18n="onboard.letter_text">嘿，我也不知道你经历了什么…</p>
+                                <div class="onboard-letter-fold bottom"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <h2 class="onboard-title" data-i18n="onboard.step3_title">陌生人回信</h2>
+                    <p class="onboard-desc" data-i18n="onboard.step3_desc">另一个深夜睡不着的人<br>写了一封信给你</p>
+                </div>
+            </div>
+            <div class="onboard-dots" id="onboard-dots" role="tablist" data-i18n-aria="onboard.aria_steps" aria-label="引导步骤">
+                <span class="ob-dot active" role="tab" aria-selected="true" aria-current="step" tabindex="0" data-step="1"></span>
+                <span class="ob-dot" role="tab" aria-selected="false" tabindex="-1" data-step="2"></span>
+                <span class="ob-dot" role="tab" aria-selected="false" tabindex="-1" data-step="3"></span>
+            </div>
+            <button class="onboard-next-btn" id="btn-onboard-next">
+                <span id="onboard-next-text" data-i18n="onboard.next">下一步</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+            <!-- Nickname input (shown on step 3) -->
+            <div class="onboard-nickname" id="onboard-nickname" style="display:none;">
+                <label for="onboard-name-input" class="sr-only" data-i18n="onboard.nickname_label">你的昵称</label>
+                <input type="text" id="onboard-name-input" data-i18n-placeholder="onboard.nickname_placeholder" placeholder="给自己取个名字..." maxlength="20" autocomplete="off">
+                <button class="onboard-start-btn" id="btn-onboard-start" disabled data-i18n="onboard.start">开始旅程</button>
+            </div>
+        </section>
+
+        <!-- HOME: The Bottle -->
+        <section id="page-home" class="page" data-i18n-aria="home.aria" aria-label="首页">
+            <div class="home-content">
+                <p class="greeting" id="greeting" aria-live="polite"></p>
+
+                <div class="bottle-scene" id="bottle-scene" role="button" tabindex="0" data-i18n-aria="home.aria_bottle" aria-label="瓶子，点击互动">
+                    <div class="bottle-glow"></div>
+                    <svg class="bottle-svg" viewBox="0 0 200 320" id="bottle-svg" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="glass-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="rgba(180,210,240,0.25)"/>
+                                <stop offset="50%" stop-color="rgba(200,220,250,0.15)"/>
+                                <stop offset="100%" stop-color="rgba(160,190,230,0.2)"/>
+                            </linearGradient>
+                            <linearGradient id="water-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="rgba(120,180,220,0.5)"/>
+                                <stop offset="100%" stop-color="rgba(80,140,200,0.7)"/>
+                            </linearGradient>
+                            <linearGradient id="cork-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#c4956a"/>
+                                <stop offset="100%" stop-color="#8b6342"/>
+                            </linearGradient>
+                            <clipPath id="bottle-clip">
+                                <path d="M78 60 Q78 80 58 95 L58 240 Q58 265 80 265 L120 265 Q142 265 142 240 L142 95 Q122 80 122 60 Z"/>
+                            </clipPath>
+                            <filter id="glow">
+                                <feGaussianBlur stdDeviation="3" result="blur"/>
+                                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                            </filter>
+                        </defs>
+                        <path d="M78 60 Q78 80 58 95 L58 240 Q58 265 80 265 L120 265 Q142 265 142 240 L142 95 Q122 80 122 60 Z"
+                              fill="url(#glass-grad)" stroke="rgba(180,210,240,0.4)" stroke-width="1"/>
+                        <g clip-path="url(#bottle-clip)">
+                            <rect id="water-rect" x="55" y="200" width="92" height="70" fill="url(#water-grad)">
+                                <animate attributeName="y" values="198;202;198" dur="3s" repeatCount="indefinite"/>
+                            </rect>
+                            <path id="water-wave" d="M55 200 Q80 196 100 200 Q120 204 147 200" fill="none" stroke="rgba(180,220,255,0.4)" stroke-width="1.5">
+                                <animate attributeName="d" values="M55 200 Q80 196 100 200 Q120 204 147 200;M55 200 Q80 204 100 200 Q120 196 147 200;M55 200 Q80 196 100 200 Q120 204 147 200" dur="3s" repeatCount="indefinite"/>
+                            </path>
+                        </g>
+                        <rect x="78" y="30" width="44" height="30" rx="3" fill="url(#glass-grad)" stroke="rgba(180,210,240,0.3)" stroke-width="1"/>
+                        <rect id="cork" x="75" y="18" width="50" height="18" rx="4" fill="url(#cork-grad)" stroke="rgba(139,99,66,0.6)" stroke-width="0.5"/>
+                        <circle cx="90" cy="180" r="2" fill="#ffe4a0" opacity="0" class="sparkle s1"/>
+                        <circle cx="115" cy="150" r="1.5" fill="#a0d4ff" opacity="0" class="sparkle s2"/>
+                        <circle cx="100" cy="210" r="1.8" fill="#ffc0d0" opacity="0" class="sparkle s3"/>
+                        <circle cx="125" cy="190" r="1.2" fill="#c0ffe0" opacity="0" class="sparkle s4"/>
+                    </svg>
+                    <div class="bottle-particles" id="bottle-particles"></div>
+                </div>
+
+                <p class="tagline" data-i18n="home.tagline">把心事倒进瓶子<br>会有陌生人写信给你</p>
+
+                <button class="cta-btn" id="btn-pour">
+                    <span class="cta-text" data-i18n="home.btn_pour">倒进心事</span>
+                    <span class="cta-arrow">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+                    </span>
+                </button>
+            </div>
+        </section>
+
+        <!-- POUR: Input Page -->
+        <section id="page-pour" class="page" data-i18n-aria="pour.aria" aria-label="写心事">
+            <div class="pour-content">
+                <button class="back-btn" id="btn-back-pour" data-i18n-aria="pour.aria_back" aria-label="返回首页">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+
+                <p class="pour-hint" id="pour-hint" data-i18n="pour.hint">今晚想倒进瓶子的是什么？</p>
+                <p class="pour-quota" id="pour-quota" style="font-size:12px;color:rgba(255,255,255,0.35);margin-top:4px;"></p>
+
+                <div class="pour-bottle-mini">
+                    <svg viewBox="0 0 120 200" class="bottle-mini-svg" aria-hidden="true">
+                        <defs>
+                            <clipPath id="mini-clip">
+                                <path d="M44 40 Q44 52 32 60 L32 155 Q32 170 48 170 L72 170 Q88 170 88 155 L88 60 Q76 52 76 40 Z"/>
+                            </clipPath>
+                            <linearGradient id="mini-water" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="rgba(120,180,220,0.5)"/>
+                                <stop offset="100%" stop-color="rgba(80,140,200,0.7)"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M44 40 Q44 52 32 60 L32 155 Q32 170 48 170 L72 170 Q88 170 88 155 L88 60 Q76 52 76 40 Z"
+                              fill="rgba(180,210,240,0.15)" stroke="rgba(180,210,240,0.3)" stroke-width="1"/>
+                        <rect x="44" y="28" width="32" height="12" rx="2" fill="rgba(180,210,240,0.1)" stroke="rgba(180,210,240,0.2)" stroke-width="0.5"/>
+                        <g clip-path="url(#mini-clip)">
+                            <rect id="mini-water-rect" x="30" y="165" width="60" height="10" fill="url(#mini-water)">
+                                <animate attributeName="y" values="163;167;163" dur="2.5s" repeatCount="indefinite"/>
+                            </rect>
+                        </g>
+                    </svg>
+                    <div class="pour-drop" id="pour-drop"></div>
+                </div>
+
+                <div class="pour-input-wrap">
+                    <label for="pour-input" class="sr-only" data-i18n="pour.label">写下你的心事</label>
+                    <textarea id="pour-input" rows="4" data-i18n-placeholder="pour.placeholder" placeholder="写点什么吧...&#10;不用想太多，想到什么就写什么" maxlength="500"></textarea>
+                    <span class="char-count" id="char-count" aria-live="polite">0/500</span>
+                </div>
+
+                <div class="example-prompts" id="example-prompts">
+                    <p class="example-label" data-i18n="pour.examples_label">或者试试这些：</p>
+                    <div class="example-chips">
+                        <button class="example-chip" data-text-key="pour.chip_1">😩 <span data-i18n="pour.chip_1">工作不顺</span></button>
+                        <button class="example-chip" data-text-key="pour.chip_2">🌙 <span data-i18n="pour.chip_2">失眠焦虑</span></button>
+                        <button class="example-chip" data-text-key="pour.chip_3">💔 <span data-i18n="pour.chip_3">友情困扰</span></button>
+                        <button class="example-chip" data-text-key="pour.chip_4">😰 <span data-i18n="pour.chip_4">面试紧张</span></button>
+                        <button class="example-chip" data-text-key="pour.chip_5">🌀 <span data-i18n="pour.chip_5">迷茫无措</span></button>
+                    </div>
+                </div>
+
+                <div class="mood-chips" role="group" data-i18n-aria="pour.aria_mood" aria-label="选择心情">
+                    <button class="mood-chip" data-mood="vent" aria-pressed="false">🌧️ <span data-i18n="pour.mood_1">想倾诉</span></button>
+                    <button class="mood-chip" data-mood="overthink" aria-pressed="false">🤯 <span data-i18n="pour.mood_2">想太多</span></button>
+                    <button class="mood-chip" data-mood="fear" aria-pressed="false">😰 <span data-i18n="pour.mood_3">怕选错</span></button>
+                    <button class="mood-chip" data-mood="push" aria-pressed="false">💪 <span data-i18n="pour.mood_4">推一把</span></button>
+                    <button class="mood-chip" data-mood="reassure" aria-pressed="false">🫂 <span data-i18n="pour.mood_5">求安慰</span></button>
+                    <button class="mood-chip" data-mood="curious" aria-pressed="false">🔮 <span data-i18n="pour.mood_6">好奇</span></button>
+                </div>
+
+                <button class="pour-btn" id="btn-submit-pour" disabled>
+                    <span data-i18n="pour.btn_submit">倒进瓶子</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- WAIT: Streaming visible here -->
+        <section id="page-wait" class="page" data-i18n-aria="wait.aria" aria-label="等待回信">
+            <div class="wait-content">
+                <div class="wait-bottle">
+                    <svg viewBox="0 0 200 320" class="wait-bottle-svg" aria-hidden="true">
+                        <defs>
+                            <radialGradient id="wait-glow-grad" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="rgba(255,200,120,0.6)"/>
+                                <stop offset="100%" stop-color="rgba(255,200,120,0)"/>
+                            </radialGradient>
+                            <clipPath id="wait-clip">
+                                <path d="M78 60 Q78 80 58 95 L58 240 Q58 265 80 265 L120 265 Q142 265 142 240 L142 95 Q122 80 122 60 Z"/>
+                            </clipPath>
+                        </defs>
+                        <circle cx="100" cy="170" r="80" fill="url(#wait-glow-grad)" class="wait-pulse"/>
+                        <path d="M78 60 Q78 80 58 95 L58 240 Q58 265 80 265 L120 265 Q142 265 142 240 L142 95 Q122 80 122 60 Z"
+                              fill="rgba(180,210,240,0.15)" stroke="rgba(180,210,240,0.35)" stroke-width="1.5"/>
+                        <rect x="78" y="30" width="44" height="30" rx="3" fill="rgba(180,210,240,0.1)" stroke="rgba(180,210,240,0.25)" stroke-width="1"/>
+                        <rect x="75" y="18" width="50" height="18" rx="4" fill="#c4956a" opacity="0.6"/>
+                        <g clip-path="url(#wait-clip)">
+                            <rect x="55" y="180" width="92" height="90" fill="rgba(120,180,220,0.4)">
+                                <animate attributeName="y" values="178;184;178" dur="2s" repeatCount="indefinite"/>
+                            </rect>
+                        </g>
+                        <g class="wait-letters">
+                            <rect x="85" y="140" width="20" height="14" rx="2" fill="rgba(255,220,180,0.6)" class="float-letter l1"/>
+                            <rect x="95" y="160" width="18" height="12" rx="2" fill="rgba(200,230,255,0.5)" class="float-letter l2"/>
+                            <rect x="88" y="175" width="16" height="11" rx="2" fill="rgba(255,200,200,0.5)" class="float-letter l3"/>
+                        </g>
+                    </svg>
+                </div>
+                <p class="wait-text" id="wait-text" aria-live="polite" data-i18n="wait.text_1">窗外的风也在帮你传话...</p>
+                <div class="wait-dots" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </div>
+                <!-- Streaming text visible here -->
+                <div class="wait-stream" id="wait-stream">
+                    <p class="wait-stream-text" id="wait-stream-text" aria-live="off"></p>
+                </div>
+                <div id="stream-announce" class="sr-only" aria-live="assertive"></div>
+            </div>
+        </section>
+
+        <!-- LETTER: Response Page -->
+        <section id="page-letter" class="page" data-i18n-aria="letter.aria" aria-label="收到的信">
+            <div class="letter-content">
+                <button class="back-btn" id="btn-back-letter" data-i18n-aria="letter.aria_back" aria-label="返回首页">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+
+                <div class="letter-paper" id="letter-paper">
+                    <div class="paper-fold top-fold"></div>
+                    <div class="paper-body">
+                        <p class="letter-from" data-i18n="letter.from">来自某个深夜的陌生人</p>
+                        <div class="letter-text" id="letter-text"></div>
+                        <p class="letter-date" id="letter-date"></p>
+                    </div>
+                    <div class="paper-fold bottom-fold"></div>
+                </div>
+
+                <div class="letter-actions">
+                    <button class="letter-action-btn" id="btn-save-letter">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/></svg>
+                        <span data-i18n="letter.save">收进信箱</span>
+                    </button>
+                    <button class="letter-action-btn" id="btn-share-letter">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                        <span data-i18n="letter.share">分享</span>
+                    </button>
+                    <button class="letter-action-btn" id="btn-read-aloud">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                        <span data-i18n="letter.read_aloud">朗读</span>
+                    </button>
+                    <button class="letter-action-btn" id="btn-reply">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <span data-i18n="letter.reply">回信</span>
+                    </button>
+                    <button class="letter-action-btn" id="btn-again">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                        <span data-i18n="letter.again">再倒一次</span>
+                    </button>
+                </div>
+
+                <!-- Reply Input (hidden by default) -->
+                <div class="reply-section reply-hidden" id="reply-section">
+                    <div class="reply-divider">
+                        <span class="reply-divider-text" data-i18n="letter.continue">继续对话</span>
+                    </div>
+                    <div class="reply-input-wrap">
+                        <label for="reply-input" class="sr-only" data-i18n="letter.reply_label">回复这封信</label>
+                        <textarea id="reply-input" rows="2" data-i18n-placeholder="letter.reply_placeholder" placeholder="想说点什么..." maxlength="200"></textarea>
+                        <span class="reply-char-count" id="reply-char-count">0/200</span>
+                    </div>
+                    <button class="reply-send-btn" id="btn-send-reply" disabled data-i18n-aria="letter.send_reply" aria-label="发送回复">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
+                    </button>
+                </div>
+
+                <!-- Reply Thread (shows conversation history) -->
+                <div class="reply-thread" id="reply-thread"></div>
+            </div>
+        </section>
+
+        <!-- DRIFT: Floating Bottles -->
+        <section id="page-drift" class="page" data-i18n-aria="drift.aria" aria-label="漂流瓶">
+            <div class="drift-content">
+                <div class="drift-header">
+                    <p class="drift-title" data-i18n="drift.title">海上漂流瓶</p>
+                    <p class="drift-sub" data-i18n="drift.subtitle">点击瓶子，读一封陌生人深夜写给你的信</p>
+                    <div class="drift-daily" id="drift-daily">
+                        <span class="drift-daily-icon">🌊</span>
+                        <span id="drift-daily-count" data-i18n="drift.count">今日可捡 10 个</span>
+                    </div>
+                </div>
+
+                <div class="drift-ocean" id="drift-ocean" data-i18n-aria="drift.aria_sea" aria-label="海面">
+                    <div class="drift-stars" id="drift-stars" aria-hidden="true"></div>
+                    <div class="drift-moon" id="drift-moon" aria-hidden="true"></div>
+                    <div class="drift-godrays" aria-hidden="true"></div>
+                    <div class="drift-mist" aria-hidden="true"></div>
+                    <div class="drift-caustics" aria-hidden="true"></div>
+                    <div class="drift-ocean-particles" id="drift-particles" aria-hidden="true"></div>
+                    <div class="drift-ambient" id="drift-ambient" aria-hidden="true"></div>
+                    <div class="drift-surface" aria-hidden="true"></div>
+                    <div class="drift-wave wave-1"></div>
+                    <div class="drift-wave wave-2"></div>
+                    <div class="drift-wave wave-3"></div>
+                    <div class="drift-ripples" id="drift-ripples" aria-hidden="true"></div>
+                    <div class="drift-depth" aria-hidden="true"></div>
+                    <div class="drift-vignette" aria-hidden="true"></div>
+                </div>
+
+                <div class="drift-submit-area">
+                    <p class="drift-submit-hint" data-i18n="drift.submit_hint">你也可以投入一句话</p>
+                    <div class="drift-input-wrap">
+                        <label for="drift-input" class="sr-only" data-i18n="drift.aria_input">写一句话投入大海</label>
+                        <textarea id="drift-input" rows="2" data-i18n-placeholder="drift.placeholder" placeholder="写一句话，投入大海..." maxlength="100"></textarea>
+                        <button class="drift-submit-btn" id="btn-drift-submit" disabled>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                            <span data-i18n="drift.btn_submit">投入大海</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="drift-empty" id="drift-empty" style="display:none;">
+                    <svg width="64" height="64" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+                        <path d="M50 70 Q30 70 25 55 L25 35 Q25 28 35 25 L65 25 Q75 28 75 35 L75 55 Q70 70 50 70Z" fill="rgba(180,210,240,0.06)" stroke="rgba(180,210,240,0.15)" stroke-width="1"/>
+                        <rect x="42" y="18" width="16" height="8" rx="2" fill="rgba(196,149,106,0.15)"/>
+                        <circle cx="50" cy="48" r="4" fill="none" stroke="rgba(255,207,138,0.2)" stroke-width="1" stroke-dasharray="2 2"/>
+                    </svg>
+                    <p data-i18n="drift.empty">海面上还很安静<br>做第一个投入瓶子的人吧</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- LETTERBOX: Saved Letters -->
+        <section id="page-letterbox" class="page" data-i18n-aria="letterbox.aria" aria-label="星愿信箱">
+            <div class="letterbox-content">
+                <button class="back-btn" id="btn-back-letterbox" data-i18n-aria="letterbox.aria_back" aria-label="返回首页">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+                <p class="letterbox-title" data-i18n="letterbox.title">星愿信箱</p>
+                <p class="letterbox-sub" data-i18n="letterbox.subtitle">那些深夜收到的温暖</p>
+
+                <div id="saved-letters" class="saved-letters"></div>
+                <div id="letterbox-empty" class="letterbox-empty">
+                    <svg width="80" height="80" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+                        <rect x="10" y="25" width="80" height="55" rx="6" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+                        <path d="M10 35 L50 60 L90 35" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+                        <circle cx="50" cy="50" r="16" fill="none" stroke="rgba(255,207,138,0.15)" stroke-width="1" stroke-dasharray="3 3"/>
+                        <path d="M45 50 L50 45 L55 50 M50 45 V58" stroke="rgba(255,207,138,0.25)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                    <p class="letterbox-empty-title" data-i18n="letterbox.empty_title">信箱还是空的</p>
+                    <p class="letterbox-empty-hint" data-i18n="letterbox.empty_hint">倒进心事，收到陌生人的回信后<br>可以收进这里</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- MOOD: Mood Tracking -->
+        <section id="page-mood" class="page" data-i18n-aria="mood.aria" aria-label="心情追踪">
+            <div class="mood-content">
+                <button class="back-btn" id="btn-back-mood" data-i18n-aria="mood.aria_back" aria-label="返回首页">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+                <p class="mood-page-title" data-i18n="mood.title">心情记录</p>
+                <p class="mood-page-sub" data-i18n="mood.subtitle">每一次倒进瓶子，都值得被记住</p>
+
+                <div id="mood-calendar-container"></div>
+                <p class="mood-insight" id="mood-insight" aria-live="polite"></p>
+                <div id="mood-trend-container"></div>
+                <div id="mood-stats-container"></div>
+                <button class="mood-export-btn" id="btn-mood-export">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span data-i18n="mood.btn_export">导出心情数据</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- LOGIN: User Login/Signup -->
+        <section id="page-login" class="page" data-i18n-aria="login.aria" aria-label="登录">
+            <div class="login-content">
+                <div class="login-bottle-icon">
+                    <svg viewBox="0 0 100 100" width="80" height="80" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="login-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="rgba(255,207,138,0.6)"/>
+                                <stop offset="100%" stop-color="rgba(255,176,136,0.4)"/>
+                            </linearGradient>
+                        </defs>
+                        <circle cx="50" cy="50" r="45" fill="none" stroke="url(#login-grad)" stroke-width="1.5"/>
+                        <text x="50" y="62" text-anchor="middle" font-size="40" fill="rgba(255,207,138,0.7)">🍾</text>
+                    </svg>
+                </div>
+                <p class="login-title" data-i18n="login.title">欢迎来到星愿瓶</p>
+                <p class="login-sub" data-i18n="login.subtitle">取一个名字，开始你的深夜旅程</p>
+
+                <div class="login-input-wrap">
+                    <label for="login-nickname" class="sr-only" data-i18n="login.nickname_label">你的昵称</label>
+                    <input type="text" id="login-nickname" class="login-input" data-i18n-placeholder="login.nickname_placeholder" placeholder="给自己取个名字..." maxlength="20" autocomplete="off">
+                </div>
+
+                <div class="login-input-wrap">
+                    <label for="login-password" class="sr-only" data-i18n="login.password_label">密码</label>
+                    <input type="password" id="login-password" class="login-input" data-i18n-placeholder="login.password_placeholder" placeholder="密码（可选，留空默认）" maxlength="20" autocomplete="current-password">
+                </div>
+
+                <button class="login-btn" id="btn-login" disabled>
+                    <span data-i18n="login.btn">进入星愿瓶</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </button>
+
+                <p class="login-hint" data-i18n="login.hint">数据保存在本地，你的秘密很安全</p>
+            </div>
+        </section>
+
+        <!-- PROFILE: User Profile -->
+        <section id="page-profile" class="page" data-i18n-aria="profile.aria" aria-label="个人主页">
+            <div class="profile-content">
+                <button class="back-btn" id="btn-back-profile" data-i18n-aria="profile.aria_back" aria-label="返回首页">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+
+                <div class="profile-header">
+                    <div class="profile-avatar" id="profile-avatar"></div>
+                    <p class="profile-name" id="profile-name"></p>
+                    <p class="profile-id" id="profile-id"></p>
+                </div>
+
+                <div class="profile-stats">
+                    <div class="stat-card">
+                        <span class="stat-num" id="stat-letters">0</span>
+                        <span class="stat-label" data-i18n="profile.letters_unit">封信</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-num" id="stat-days">0</span>
+                        <span class="stat-label" data-i18n="profile.days_unit">天</span>
+                    </div>
+                </div>
+
+                <div class="profile-actions">
+                    <button class="profile-action-btn" id="btn-subscribe" style="background:linear-gradient(135deg,#a78bfa,#6366f1);color:#fff;border:none;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        <span data-i18n="profile.btn_subscribe">升级会员</span>
+                    </button>
+                    <button class="profile-action-btn" id="btn-switch-user">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span data-i18n="profile.btn_switch">切换账号</span>
+                    </button>
+                    <button class="profile-action-btn" id="btn-sync-cloud">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span data-i18n="profile.btn_export">导出备份</span>
+                    </button>
+                    <button class="profile-action-btn" id="btn-lang-switch">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        <span data-i18n="misc.language">语言</span>
+                        <span class="lang-current" id="lang-current"></span>
+                    </button>
+                    <button class="profile-action-btn" id="btn-goto-safety">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span data-i18n="profile.btn_safety">安全资源</span>
+                    </button>
+                    <button class="profile-action-btn" id="btn-goto-privacy">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span data-i18n="profile.btn_privacy">隐私政策</span>
+                    </button>
+                    <button class="profile-action-btn" id="btn-feedback">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <span data-i18n="profile.btn_feedback">意见反馈</span>
+                    </button>
+                    <button class="profile-action-btn danger" id="btn-logout">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        <span data-i18n="profile.btn_logout">退出登录</span>
+                    </button>
+                    <button class="profile-action-btn danger" id="btn-delete-account">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        <span data-i18n="profile.btn_delete">删除账号</span>
+                    </button>
+                </div>
+
+                <p class="profile-footer" data-i18n="profile.footer">星愿瓶 v4.0.0 — 深夜情绪出口</p>
+            </div>
+        </section>
+
+        <!-- SUBSCRIBE: Membership Plans -->
+        <section id="page-subscribe" class="page" data-i18n-aria="subscribe.aria" aria-label="会员订阅">
+            <div class="subscribe-content">
+                <button class="back-btn" id="btn-back-subscribe" data-i18n-aria="subscribe.aria_back" aria-label="返回">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+
+                <h2 class="subscribe-title" data-i18n="subscribe.title">升级会员</h2>
+                <p class="subscribe-subtitle" data-i18n="subscribe.subtitle">解锁无限信件和漂流瓶</p>
+
+                <div class="plan-cards">
+                    <div class="plan-card">
+                        <div class="plan-badge free" data-i18n="subscribe.plan_free">免费版</div>
+                        <div class="plan-price">¥0</div>
+                        <div class="plan-interval" data-i18n="subscribe.plan_always">永久免费</div>
+                        <ul class="plan-features">
+                            <li data-i18n="subscribe.feat_letters_5">每天 5 封信</li>
+                            <li data-i18n="subscribe.feat_drifts_10">每天 10 个漂流瓶</li>
+                            <li data-i18n="subscribe.feat_ai">AI 回复</li>
+                            <li data-i18n="subscribe.feat_mood">心情追踪</li>
+                        </ul>
+                        <button class="plan-btn current" disabled data-i18n="subscribe.current_plan">当前方案</button>
+                    </div>
+
+                    <div class="plan-card highlight">
+                        <div class="plan-badge plus">Plus</div>
+                        <div class="plan-price">¥9.9</div>
+                        <div class="plan-interval" data-i18n="subscribe.plan_lifetime">一次购买 · 终身使用</div>
+                        <ul class="plan-features">
+                            <li data-i18n="subscribe.feat_letters_inf">无限信件</li>
+                            <li data-i18n="subscribe.feat_drifts_inf">无限漂流瓶</li>
+                            <li data-i18n="subscribe.feat_ai">AI 回复</li>
+                            <li data-i18n="subscribe.feat_mood">心情追踪</li>
+                            <li data-i18n="subscribe.feat_noads">无广告</li>
+                        </ul>
+                        <button class="plan-btn" onclick="handleCheckout('plus')" data-i18n="subscribe.btn_buy">¥9.9 终身买断</button>
+                    </div>
+                </div>
+
+                <p class="subscribe-note" data-i18n="subscribe.note">一次付费，永久使用。支付通过 Stripe 安全处理。</p>
+            </div>
+        </section>
+
+        <!-- SAFETY: Crisis Resources -->
+        <section id="page-safety" class="page" data-i18n-aria="safety.aria" aria-label="安全资源">
+            <div class="safety-content">
+                <button class="back-btn" id="btn-back-safety" data-i18n-aria="safety.aria_back" aria-label="返回">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+                <p class="safety-title" data-i18n="safety.title">如果你需要帮助</p>
+                <p class="safety-sub" data-i18n="safety.subtitle">你不是一个人，这些电话随时可以打</p>
+
+                <div class="safety-cards">
+                    <a href="tel:4001619995" class="safety-card">
+                        <div class="safety-card-icon">📞</div>
+                        <div class="safety-card-info">
+                            <p class="safety-card-name" data-i18n="safety.line_1">全国24小时心理热线</p>
+                            <p class="safety-card-num">400-161-9995</p>
+                        </div>
+                    </a>
+                    <a href="tel:01082951332" class="safety-card">
+                        <div class="safety-card-icon">🏥</div>
+                        <div class="safety-card-info">
+                            <p class="safety-card-name" data-i18n="safety.line_2">北京心理危机研究与干预中心</p>
+                            <p class="safety-card-num">010-82951332</p>
+                        </div>
+                    </a>
+                    <a href="tel:12320-5" class="safety-card">
+                        <div class="safety-card-icon">🛡️</div>
+                        <div class="safety-card-info">
+                            <p class="safety-card-name" data-i18n="safety.line_3">全国卫生热线心理援助</p>
+                            <p class="safety-card-num">12320-5</p>
+                        </div>
+                    </a>
+                </div>
+
+                <p class="safety-note" data-i18n="safety.disclaimer">星愿瓶是情绪出口，不是专业心理咨询。如果你正在经历严重的心理困扰，请寻求专业帮助。</p>
+            </div>
+        </section>
+
+        <!-- PRIVACY: Privacy Policy -->
+        <section id="page-privacy" class="page" data-i18n-aria="privacy.aria" aria-label="隐私政策">
+            <div class="privacy-content">
+                <button class="back-btn" id="btn-back-privacy" data-i18n-aria="privacy.aria_back" aria-label="返回">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+                <p class="privacy-title" data-i18n="privacy.title">隐私政策</p>
+                <div class="privacy-body">
+                    <h2 data-i18n="privacy.h1_collect">数据收集</h2>
+                    <p data-i18n="privacy.p_collect">星愿瓶收集你主动输入的文字内容和心情选择。这些数据仅用于生成AI回复和本地统计。</p>
+                    <h2 data-i18n="privacy.h1_store">数据存储</h2>
+                    <p data-i18n="privacy.p_store">所有数据存储在你的设备本地（localStorage）。我们不将你的内容上传到任何第三方服务器，除了发送给AI服务商生成回复。</p>
+                    <h2 data-i18n="privacy.h1_share">数据共享</h2>
+                    <p data-i18n="privacy.p_share">你的内容不会与任何第三方共享。AI回复由多个大语言模型服务商生成，你的输入仅用于当次请求，不会被服务商存储用于训练。</p>
+                    <h2 data-i18n="privacy.h1_anon">匿名性</h2>
+                    <p data-i18n="privacy.p_anon">星愿瓶不要求真实身份信息。你可以使用任意昵称。我们不追踪你的个人身份。</p>
+                    <h2 data-i18n="privacy.h1_security">安全措施</h2>
+                    <p data-i18n="privacy.p_security">我们采用CSP安全头、输入消毒、速率限制等技术措施保护你的数据安全。</p>
+                    <h2 data-i18n="privacy.h1_contact">联系我们</h2>
+                    <p data-i18n="privacy.p_contact">如有隐私相关问题，请通过应用内反馈联系我们。</p>
+                </div>
+            </div>
+        </section>
+
+    <!-- Switch Account Modal -->
+    <div class="modal-overlay" id="modal-switch-user" role="dialog" aria-modal="true" data-i18n-aria="modal.switch_aria" aria-label="切换账号" style="display:none;">
+        <div class="modal-content">
+            <p class="modal-title" data-i18n="modal.switch_title">切换账号</p>
+            <div class="modal-user-list" id="modal-user-list"></div>
+            <button class="modal-cancel-btn" id="btn-modal-cancel" data-i18n="modal.cancel">取消</button>
+        </div>
+    </div>
+
+    <!-- Delete Account Modal -->
+    <div class="modal-overlay" id="modal-delete-account" role="dialog" aria-modal="true" data-i18n-aria="modal.delete_aria" aria-label="删除账号" style="display:none;">
+        <div class="modal-content">
+            <p class="modal-title" data-i18n="modal.delete_title">删除账号</p>
+            <p class="modal-desc" data-i18n="modal.delete_desc">此操作不可恢复。你的心事、心情记录、对话历史将全部删除。</p>
+            <div class="modal-actions">
+                <button class="modal-cancel-btn" id="btn-modal-delete-cancel" data-i18n="modal.cancel">取消</button>
+                <button class="modal-confirm-btn danger" id="btn-modal-delete-confirm" data-i18n="modal.confirm_delete">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Language Picker Modal -->
+    <div class="modal-overlay" id="modal-lang" role="dialog" aria-modal="true" aria-label="选择语言" style="display:none;">
+        <div class="modal-content">
+            <p class="modal-title" data-i18n="misc.language">语言</p>
+            <div class="lang-picker-list" id="lang-picker-list">
+                <button class="lang-picker-item" data-lang="zh"><span class="lang-picker-name">中文</span><span class="lang-picker-en">Chinese</span><span class="lang-picker-check">✓</span></button>
+                <button class="lang-picker-item" data-lang="en"><span class="lang-picker-name">English</span><span class="lang-picker-en">English</span><span class="lang-picker-check">✓</span></button>
+                <button class="lang-picker-item" data-lang="ja"><span class="lang-picker-name">日本語</span><span class="lang-picker-en">Japanese</span><span class="lang-picker-check">✓</span></button>
+                <button class="lang-picker-item" data-lang="ko"><span class="lang-picker-name">한국어</span><span class="lang-picker-en">Korean</span><span class="lang-picker-check">✓</span></button>
+                <button class="lang-picker-item" data-lang="es"><span class="lang-picker-name">Español</span><span class="lang-picker-en">Spanish</span><span class="lang-picker-check">✓</span></button>
+                <button class="lang-picker-item" data-lang="fr"><span class="lang-picker-name">Français</span><span class="lang-picker-en">French</span><span class="lang-picker-check">✓</span></button>
+            </div>
+            <button class="modal-cancel-btn" id="btn-modal-lang-cancel" data-i18n="modal.cancel">取消</button>
+        </div>
+    </div>
+
+    </main>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav" id="bottom-nav" data-i18n-aria="nav.aria_main" aria-label="主导航">
+        <button class="nav-btn active" data-page="home" id="nav-home" aria-current="page">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2C8 2 4 5 4 9c0 3 2 5 4 6v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4c2-1 4-3 4-6 0-4-4-7-8-7z"/>
+            </svg>
+            <span data-i18n="nav.bottle">瓶子</span>
+        </button>
+        <button class="nav-btn" data-page="drift" id="nav-drift">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 20c4-2 6-6 10-6s6 4 10 6"/>
+                <circle cx="8" cy="12" r="2"/>
+                <circle cx="16" cy="10" r="2.5"/>
+            </svg>
+            <span data-i18n="nav.drift">漂流</span>
+        </button>
+        <button class="nav-btn" data-page="mood" id="nav-mood">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                <line x1="9" y1="9" x2="9.01" y2="9"/>
+                <line x1="15" y1="9" x2="15.01" y2="9"/>
+            </svg>
+            <span data-i18n="nav.mood">心情</span>
+        </button>
+        <button class="nav-btn" data-page="letterbox" id="nav-letterbox">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <path d="M2 7l10 6 10-6"/>
+            </svg>
+            <span data-i18n="nav.letterbox">信箱</span>
+        </button>
+        <button class="nav-btn" data-page="profile" id="nav-profile">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span data-i18n="nav.profile">我的</span>
+        </button>
+    </nav>
+
+    <script defer src="i18n.js"></script>
+    <script defer src="audio-engine.js?v=4.0.0"></script>
+    <script defer src="user-system.js"></script>
+    <script defer src="api.js"></script>
+    <script defer src="mood-tracker.js"></script>
+    <script defer src="app.js?v=4.0.0"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch(function() {});
+        }
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var langBtn = document.getElementById('btn-lang-switch');
+            var langModal = document.getElementById('modal-lang');
+            var langCancel = document.getElementById('btn-modal-lang-cancel');
+            var langItems = document.querySelectorAll('.lang-picker-item');
+            var langDisplay = document.getElementById('lang-current');
+            var LANG_NAMES = { zh: '中文', en: 'EN', ja: '日本語', ko: '한국어', es: 'Español', fr: 'Français' };
+
+            function updateLangDisplay() {
+                if (langDisplay) langDisplay.textContent = LANG_NAMES[I18n.getLang()] || 'EN';
+                langItems.forEach(function(item) {
+                    item.classList.toggle('active', item.dataset.lang === I18n.getLang());
+                });
+            }
+            updateLangDisplay();
+
+            if (langBtn) {
+                langBtn.addEventListener('click', function() {
+                    updateLangDisplay();
+                    langModal.style.display = 'flex';
+                });
+            }
+            if (langCancel) {
+                langCancel.addEventListener('click', function() { langModal.style.display = 'none'; });
+            }
+            langItems.forEach(function(item) {
+                item.addEventListener('click', function() {
+                    I18n.setLang(this.dataset.lang);
+                    updateLangDisplay();
+                    langModal.style.display = 'none';
+                });
+            });
+            if (langModal) {
+                langModal.addEventListener('click', function(e) {
+                    if (e.target === langModal) langModal.style.display = 'none';
+                });
+            }
+        });
+    </script>
+</body>
+</html>

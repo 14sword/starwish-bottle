@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="100" fill="#060a14"/>
+  <defs>
+    <linearGradient id="bottle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgba(180,210,240,0.6)"/>
+      <stop offset="100%" stop-color="rgba(120,170,220,0.8)"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgba(120,180,220,0.5)"/>
+      <stop offset="100%" stop-color="rgba(80,140,200,0.7)"/>
+    </linearGradient>
+  </defs>
+  <!-- Bottle body -->
+  <path d="M216 120 Q216 180 180 220 L180 370 Q180 410 230 410 L282 410 Q332 410 332 370 L332 220 Q296 180 296 120 Z" fill="url(#bottle)" stroke="rgba(180,210,240,0.4)" stroke-width="3"/>
+  <!-- Cork -->
+  <rect x="224" y="90" width="64" height="40" rx="8" fill="#c4956a" stroke="#8b6342" stroke-width="2"/>
+  <!-- Water -->
+  <path d="M185 280 Q210 270 230 280 Q250 290 270 280 Q290 270 310 280 L310 370 Q310 400 260 400 Q210 400 210 370 Z" fill="url(#water)" opacity="0.6"/>
+  <!-- Star glow -->
+  <circle cx="256" cy="300" r="40" fill="rgba(255,207,138,0.15)"/>
+  <text x="256" y="315" text-anchor="middle" font-size="40" fill="rgba(255,207,138,0.8)">&#x2728;</text>
+</svg>

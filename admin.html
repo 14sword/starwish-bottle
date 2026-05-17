@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Star Wish Bottle · Admin</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f0f13; color: #e0e0e0; min-height: 100vh; }
+        .login { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+        .login-box { background: #1a1a2e; border-radius: 16px; padding: 40px; width: 360px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+        .login-box h1 { font-size: 20px; margin-bottom: 8px; color: #a78bfa; }
+        .login-box p { font-size: 13px; color: #888; margin-bottom: 24px; }
+        .login-box input { width: 100%; padding: 12px 16px; border: 1px solid #333; border-radius: 8px; background: #12121a; color: #fff; font-size: 14px; outline: none; margin-bottom: 16px; }
+        .login-box input:focus { border-color: #a78bfa; }
+        .login-box button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #a78bfa; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .login-box button:hover { background: #8b5cf6; }
+        .hidden { display: none !important; }
+
+        .dashboard { padding: 24px; max-width: 1200px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+        .header h1 { font-size: 24px; color: #a78bfa; }
+        .header button { padding: 8px 16px; border: 1px solid #333; border-radius: 8px; background: transparent; color: #aaa; cursor: pointer; font-size: 13px; }
+        .header button:hover { border-color: #a78bfa; color: #a78bfa; }
+
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 32px; }
+        .stat-card { background: #1a1a2e; border-radius: 12px; padding: 20px; }
+        .stat-card .label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-card .value { font-size: 28px; font-weight: 700; color: #a78bfa; margin-top: 4px; }
+        .stat-card .sub { font-size: 12px; color: #666; margin-top: 4px; }
+
+        .section { margin-bottom: 32px; }
+        .section h2 { font-size: 18px; margin-bottom: 16px; color: #ccc; }
+        .content-list { display: flex; flex-direction: column; gap: 12px; }
+        .content-item { background: #1a1a2e; border-radius: 10px; padding: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+        .content-item .text { flex: 1; font-size: 14px; line-height: 1.6; color: #ccc; word-break: break-word; }
+        .content-item .meta { font-size: 11px; color: #666; margin-top: 6px; }
+        .content-item .actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .btn-approve { padding: 6px 12px; border: 1px solid #22c55e; border-radius: 6px; background: transparent; color: #22c55e; cursor: pointer; font-size: 12px; }
+        .btn-delete { padding: 6px 12px; border: 1px solid #ef4444; border-radius: 6px; background: transparent; color: #ef4444; cursor: pointer; font-size: 12px; }
+        .btn-approve:hover { background: #22c55e20; }
+        .btn-delete:hover { background: #ef444420; }
+        .empty { text-align: center; padding: 40px; color: #555; font-size: 14px; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+        .tab { padding: 8px 16px; border-radius: 8px; background: #1a1a2e; color: #888; cursor: pointer; font-size: 13px; border: 1px solid transparent; }
+        .tab.active { border-color: #a78bfa; color: #a78bfa; }
+        .error { color: #ef4444; font-size: 13px; margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <!-- Login -->
+    <div id="loginView" class="login">
+        <div class="login-box">
+            <h1>Star Wish Bottle Admin</h1>
+            <p>Enter admin token to login / 输入管理密钥登录</p>
+            <input id="tokenInput" type="password" placeholder="Admin Token" autofocus>
+            <button onclick="doLogin()">Login / 登录</button>
+            <div id="loginError" class="error hidden"></div>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashView" class="dashboard hidden">
+        <div class="header">
+            <h1>Star Wish Bottle Admin</h1>
+            <button onclick="doLogout()">Logout / 退出</button>
+        </div>
+
+        <div class="stats" id="statsGrid"></div>
+
+        <div class="section" id="aiStatsSection" style="display:none">
+            <h2>AI Stats / AI 统计</h2>
+            <div class="stats" id="aiStatsGrid"></div>
+        </div>
+
+        <div class="section">
+            <h2>Content Moderation / 内容审核</h2>
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('letters', this)">Flagged Letters / 标记信件</div>
+                <div class="tab" onclick="switchTab('drifts', this)">Reported Drifts / 举报漂流瓶</div>
+                <div class="tab" onclick="switchTab('feedback', this)">Feedback / 用户反馈</div>
+            </div>
+            <div id="flaggedContent" class="content-list"></div>
+        </div>
+    </div>
+
+    <script>
+    let adminToken = localStorage.getItem('starwish_admin_token') || '';
+    let flaggedData = { letters: [], drifts: [] };
+
+    if (adminToken) showDashboard();
+
+    document.getElementById('tokenInput').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+    async function doLogin() {
+        const token = document.getElementById('tokenInput').value.trim();
+        if (!token) return;
+        adminToken = token;
+        localStorage.setItem('starwish_admin_token', token);
+        await showDashboard();
+    }
+
+    function doLogout() {
+        adminToken = '';
+        localStorage.removeItem('starwish_admin_token');
+        document.getElementById('loginView').classList.remove('hidden');
+        document.getElementById('dashView').classList.add('hidden');
+    }
+
+    async function showDashboard() {
+        try {
+            const [statsRes, flaggedRes, aiStatsRes, feedbackRes] = await Promise.all([
+                fetch('/api/admin/stats', { headers: { 'X-Admin-Token': adminToken } }),
+                fetch('/api/admin/flagged', { headers: { 'X-Admin-Token': adminToken } }),
+                fetch('/api/admin/ai-stats', { headers: { 'X-Admin-Token': adminToken } }).catch(() => ({ ok: false })),
+                fetch('/api/admin/feedback', { headers: { 'X-Admin-Token': adminToken } }).catch(() => ({ ok: false, json: async () => ({ feedbacks: [] }) }))
+            ]);
+            if (!statsRes.ok) throw new Error('unauthorized');
+
+            const stats = await statsRes.json();
+            flaggedData = await flaggedRes.json();
+            if (feedbackRes.ok) {
+                const fb = await feedbackRes.json();
+                flaggedData.feedback = fb.feedbacks || [];
+            }
+
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('dashView').classList.remove('hidden');
+
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="stat-card"><div class="label">Users / 总用户</div><div class="value">${stats.users.total}</div><div class="sub">Paid ${stats.users.paid} · Free ${stats.users.free}</div></div>
+                <div class="stat-card"><div class="label">Letters / 信件</div><div class="value">${stats.content.letters}</div></div>
+                <div class="stat-card"><div class="label">Drifts / 漂流瓶</div><div class="value">${stats.content.drifts}</div></div>
+                <div class="stat-card"><div class="label">Moods / 心情</div><div class="value">${stats.content.moods}</div></div>
+                <div class="stat-card"><div class="label">Version / 版本</div><div class="value" style="font-size:18px">v${stats.version}</div></div>
+                <div class="stat-card"><div class="label">Uptime / 运行时间</div><div class="value" style="font-size:18px">${Math.floor(stats.uptime/3600)}h ${Math.floor((stats.uptime%3600)/60)}m</div></div>
+            `;
+
+            // AI Stats (if endpoint exists)
+            if (aiStatsRes.ok) {
+                const aiStats = await aiStatsRes.json();
+                document.getElementById('aiStatsSection').style.display = '';
+                document.getElementById('aiStatsGrid').innerHTML = `
+                    <div class="stat-card"><div class="label">Total Calls / 调用总数</div><div class="value">${aiStats.totalCalls || 0}</div></div>
+                    <div class="stat-card"><div class="label">Avg Latency / 平均延迟</div><div class="value">${aiStats.avgLatency || 0}ms</div></div>
+                    <div class="stat-card"><div class="label">Avg Score / 平均评分</div><div class="value">${aiStats.avgScore || '-'}</div></div>
+                    <div class="stat-card"><div class="label">Retries / 重试</div><div class="value">${aiStats.retries || 0}</div></div>
+                `;
+            }
+
+            renderFlagged('letters');
+        } catch (e) {
+            document.getElementById('loginError').textContent = 'Invalid token or server error / 密钥无效或服务器错误';
+            document.getElementById('loginError').classList.remove('hidden');
+            adminToken = '';
+            localStorage.removeItem('starwish_admin_token');
+        }
+    }
+
+    function switchTab(type, el) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        renderFlagged(type);
+    }
+
+    function renderFlagged(type) {
+        const items = flaggedData[type] || [];
+        const container = document.getElementById('flaggedContent');
+        if (!items.length) { container.innerHTML = '<div class="empty">No pending content / 暂无待审核内容</div>'; return; }
+        container.innerHTML = items.map(item => `
+            <div class="content-item">
+                <div>
+                    <div class="text">${escapeHtml(item.text || item.content || '')}</div>
+                    <div class="meta">${item._id || ''} · ${item.type ? '[' + item.type + '] ' : ''}${item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}${item.userId ? ' · User: ' + item.userId : ''}</div>
+                </div>
+                <div class="actions">
+                    ${type !== 'feedback' ? `<button class="btn-approve" onclick="moderate('${item._id}', 'approve', '${type}')">Approve / 通过</button>` : ''}
+                    <button class="btn-delete" onclick="moderate('${item._id}', 'delete', '${type}')">Delete / 删除</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function moderate(id, action, type) {
+        const msg = action === 'delete' ? 'Delete this content? This cannot be undone. / 确认删除此内容？此操作不可撤销。' : 'Approve this content? / 确认通过此内容？';
+        if (!confirm(msg)) return;
+        await fetch(`/api/admin/moderate/${id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken },
+            body: JSON.stringify({ action, type })
+        });
+        flaggedData[type] = flaggedData[type].filter(i => i._id !== id);
+        renderFlagged(type);
+    }
+
+    function escapeHtml(t) {
+        return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+    "name": "星愿瓶",
+    "short_name": "星愿瓶",
+    "description": "把心事倒进瓶子，会有陌生人写信给你。深夜情绪出口，温暖每一个睡不着的夜晚。",
+    "id": "/",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#060a14",
+    "theme_color": "#060a14",
+    "orientation": "portrait",
+    "icons": [
+        {
+            "src": "icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        },
+        {
+            "src": "icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "maskable"
+        }
+    ],
+    "screenshots": [
+        {
+            "src": "icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "form_factor": "narrow",
+            "label": "星愿瓶 - 深夜情绪出口"
+        }
+    ],
+    "categories": ["lifestyle", "health"],
+    "lang": "zh-CN",
+    "dir": "ltr"
+}
