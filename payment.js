@@ -52,10 +52,11 @@ async function handleWebhook(event) {
             return;
         }
         try {
-            const { ObjectId } = require('mongodb');
+            const db = require('./db');
+            const ObjectId = db.ObjectId;
             const users = getCollection('users');
             await users.updateOne(
-                { _id: ObjectId.createFromHexString(userId) },
+                { _id: new ObjectId(userId) },
                 { $set: { plan, planPurchasedAt: new Date() } }
             );
             console.log(`[Payment] 用户 ${userId} 升级为 ${plan}（终身）`);

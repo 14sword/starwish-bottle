@@ -65,6 +65,14 @@
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
     --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
+    --plus: #a78bfa;
+    --plus-15: rgba(167,139,250,0.15);
+    --plus-25: rgba(167,139,250,0.25);
+    --plus-10: rgba(167,139,250,0.1);
+    --plus-06: rgba(167,139,250,0.06);
+    --plus-glow: rgba(167,139,250,0.3);
+    --plus-gradient: linear-gradient(135deg, #a78bfa, #6366f1);
+
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-left: env(safe-area-inset-left, 0px);
@@ -1782,6 +1790,12 @@ body {
     font-size: var(--type-xs);
     color: var(--text-3);
 }
+.drift-daily.drift-daily-plus {
+    background: linear-gradient(135deg, var(--plus-10), rgba(99,102,241,0.08));
+    border-color: rgba(167,139,250,0.25);
+    color: var(--plus);
+    box-shadow: 0 0 16px var(--plus-10);
+}
 .drift-daily-icon {
     font-size: 0.9rem;
 }
@@ -2335,6 +2349,123 @@ body {
     margin-bottom: 16px;
     box-shadow: 0 0 30px rgba(255,207,138,0.1);
     border: 2px solid rgba(255,255,255,0.1);
+    position: relative;
+}
+
+/* Plus avatar crown */
+.profile-avatar.plus-avatar {
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    box-shadow: 0 0 0 3px var(--plus-25), 0 0 30px var(--plus-10);
+    animation: plusGlow 3s ease-in-out infinite alternate;
+}
+@keyframes plusGlow {
+    0% { box-shadow: 0 0 0 3px var(--plus-25), 0 0 20px var(--plus-10); }
+    100% { box-shadow: 0 0 0 3px var(--plus-25), 0 0 40px var(--plus-glow); }
+}
+.avatar-crown {
+    position: absolute; top: -2px; right: -2px;
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(167,139,250,0.9);
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(167,139,250,0.4);
+    animation: crownPulse 2s ease-in-out infinite;
+}
+.avatar-crown svg { width: 14px; height: 14px; }
+@keyframes crownPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 2px 8px rgba(167,139,250,0.4); }
+    50% { transform: scale(1.1); box-shadow: 0 2px 12px rgba(167,139,250,0.6); }
+}
+
+/* Plan badge next to name */
+.plan-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 100px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+    vertical-align: middle; margin-left: 6px;
+}
+.plan-tag.free { background: rgba(255,255,255,0.08); color: var(--text-3); }
+.plan-tag.plus {
+    background: linear-gradient(135deg, var(--plus-15), rgba(99,102,241,0.15));
+    color: var(--plus);
+    border: 1px solid rgba(167,139,250,0.3);
+    animation: tagShimmer 3s ease-in-out infinite;
+}
+@keyframes tagShimmer {
+    0%, 100% { border-color: rgba(167,139,250,0.3); }
+    50% { border-color: var(--plus-25); }
+}
+
+/* Plus stat highlight */
+.stat-card.plus-stat .stat-num { color: var(--plus); }
+.stat-card.plus-stat {
+    border-color: rgba(167,139,250,0.2);
+    background: linear-gradient(135deg, var(--plus-06), rgba(99,102,241,0.04));
+}
+
+/* Drift unlimited indicator */
+.drift-unlimited {
+    color: var(--plus); font-weight: 600;
+    text-shadow: 0 0 8px var(--plus-glow);
+}
+
+/* Nav Plus dot indicator */
+.nav-plus-dot {
+    position: absolute;
+    top: 2px; right: 2px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--plus);
+    border: 2px solid var(--void);
+    box-shadow: 0 0 6px var(--plus-glow);
+    animation: dotPulse 2s ease-in-out infinite;
+}
+@keyframes dotPulse {
+    0%, 100% { box-shadow: 0 0 6px var(--plus-glow); }
+    50% { box-shadow: 0 0 10px var(--plus); }
+}
+
+/* Subscribe button states */
+.btn-subscribe-plus {
+    background: var(--plus-gradient) !important;
+    color: #fff !important;
+    border: none !important;
+}
+.btn-subscribe-current {
+    background: var(--plus-15) !important;
+    color: var(--plus) !important;
+    border: 1px solid rgba(167,139,250,0.3) !important;
+    cursor: default !important;
+}
+
+/* Plus pour page quota */
+.pour-quota-plus {
+    color: var(--plus);
+    font-weight: 500;
+    text-shadow: 0 0 8px var(--plus-glow);
+}
+
+/* Plus drift popup border */
+.drift-popup-plus {
+    border-color: rgba(167,139,250,0.3) !important;
+    box-shadow: 0 0 40px rgba(167,139,250,0.1), inset 0 0 30px rgba(167,139,250,0.03) !important;
+}
+
+/* Plus letter card glow */
+.saved-letter-card-plus {
+    border-color: rgba(167,139,250,0.2);
+}
+
+/* Plus shimmer overlay */
+@keyframes plusShimmer {
+    0% { background-position: -200% center; }
+    100% { background-position: 200% center; }
+}
+.plus-shimmer {
+    background: linear-gradient(90deg, transparent 0%, rgba(167,139,250,0.08) 50%, transparent 100%);
+    background-size: 200% 100%;
+    animation: plusShimmer 3s ease-in-out infinite;
 }
 
 .profile-name {
@@ -2429,8 +2560,11 @@ body {
     position: fixed; inset: 0; z-index: 9000;
     background: rgba(0,0,0,0.6);
     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-    display: flex; align-items: center; justify-content: center;
+    display: none; align-items: center; justify-content: center;
     padding: 20px;
+}
+.modal-overlay.show {
+    display: flex;
     animation: fadeIn 0.2s var(--ease);
 }
 .modal-content {
@@ -2488,6 +2622,7 @@ body {
     font-family: var(--font-body); font-size: var(--type-sm);
     cursor: pointer;
     transition: all 0.2s var(--ease);
+    margin-top: 16px;
 }
 .modal-cancel-btn:hover { background: rgba(255,255,255,0.08); color: var(--text-1); }
 .modal-actions { display: flex; gap: 10px; }
@@ -2764,7 +2899,6 @@ body {
     backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     box-shadow: 0 8px 32px rgba(0,0,0,0.4);
     animation: toastIn 0.3s var(--ease) both;
-    white-space: nowrap;
     max-width: 80vw;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3371,8 +3505,8 @@ button:active { transform: scale(0.97); }
 }
 .plan-card:hover { transform: translateY(-2px); }
 .plan-card.highlight {
-    border-color: var(--accent, #a78bfa);
-    background: linear-gradient(135deg, rgba(167,139,250,0.08), rgba(99,102,241,0.08));
+    border-color: var(--accent, var(--plus));
+    background: linear-gradient(135deg, var(--plus-06), rgba(99,102,241,0.08));
 }
 .plan-badge {
     display: inline-block;
@@ -3385,7 +3519,7 @@ button:active { transform: scale(0.97); }
     margin-bottom: 12px;
 }
 .plan-badge.free { background: rgba(255,255,255,0.08); color: var(--text-2); }
-.plan-badge.plus { background: rgba(167,139,250,0.2); color: #a78bfa; }
+.plan-badge.plus { background: var(--plus-15); color: var(--plus); }
 .plan-badge.pro { background: rgba(251,191,36,0.2); color: #fbbf24; }
 
 .plan-price { font-size: 36px; font-weight: 800; color: var(--text-1); line-height: 1; }
@@ -3417,7 +3551,7 @@ button:active { transform: scale(0.97); }
 .plan-btn:hover { background: rgba(167,139,250,0.15); border-color: var(--accent, #a78bfa); }
 .plan-btn.current { opacity: 0.5; cursor: default; }
 .plan-card.highlight .plan-btn {
-    background: linear-gradient(135deg, #a78bfa, #6366f1);
+    background: var(--plus-gradient);
     border: none;
     color: #fff;
 }

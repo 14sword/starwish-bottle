@@ -6,11 +6,7 @@ const API = {
     _token: null,
     _refreshToken: null,
     _refreshPromise: null,
-
-    // API base URL: same origin on localhost, port 3000 on production
-    base: (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1')
-        ? (location.protocol === 'https:' ? 'https://' : 'http://') + location.hostname + ':3000'
-        : '',
+    base: '',
 
     init() {
         this._token = localStorage.getItem('starwish_token');
@@ -51,26 +47,53 @@ const API = {
         const headers = { 'Content-Type': 'application/json', ...options.headers };
         if (this._token) headers['Authorization'] = `Bearer ${this._token}`;
 
-        try {
-            const res = await fetch(url, { ...options, headers });
+        const controller = new AbortController();
+        const timeout = setTimeout(function () { controller.abort(); }, 30000);
+        var reqOptions = { ...options, headers, signal: controller.signal };
 
-            // Token expired → try refresh once
+        try {
+            const res = await fetch(url, reqOptions);
+            clearTimeout(timeout);
+
             if (res.status === 401 && this._refreshToken) {
                 if (!this._refreshPromise) {
                     this._refreshPromise = this._refreshAccessToken();
                 }
-                const ok = await this._refreshPromise;
-                this._refreshPromise = null;
-                if (ok) {
+                try {
+                    const ok = await this._refreshPromise;
+                    if (ok) {
+                        headers['Authorization'] = `Bearer ${this._token}`;
+                        const retryController = new AbortController();
+                        return fetch(url, { ...options, headers, signal: retryController.signal });
+                    }
+                } finally {
+                    this._refreshPromise = null;
+                }
+            } else if (res.status === 401 && !this._refreshToken && typeof UserSystem !== 'undefined' && UserSystem.isLoggedIn()) {
+                // No refresh token but user is logged in — try token recovery
+                var recovered = await UserSystem.recoverTokens().catch(function() { return false; });
+                if (recovered && this._token) {
                     headers['Authorization'] = `Bearer ${this._token}`;
-                    return fetch(url, { ...options, headers });
+                    const retryController2 = new AbortController();
+                    return fetch(url, { ...options, headers, signal: retryController2.signal });
                 }
             }
 
             return res;
         } catch (e) {
-            // Offline: return fake 503 so caller can degrade
-            return { ok: false, status: 503, json: async () => ({ error: '网络离线' }) };
+            clearTimeout(timeout);
+            var errMsg = e.name === 'AbortError'
+                ? ((typeof I18n !== 'undefined' && I18n.t('error.timeout')) || '请求超时')
+                : ((typeof I18n !== 'undefined' && I18n.t('error.offline')) || '网络离线');
+            var errStatus = e.name === 'AbortError' ? 408 : 503;
+            var errBody = { error: errMsg };
+            return {
+                ok: false, status: errStatus, statusText: errMsg,
+                headers: new Headers({ 'content-type': 'application/json' }),
+                json: async function () { return errBody; },
+                text: async function () { return JSON.stringify(errBody); },
+                clone: function () { return this; }
+            };
         }
     },
 

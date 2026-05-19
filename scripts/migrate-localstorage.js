@@ -38,6 +38,7 @@ async function migrate() {
     const users = db.collection('users');
     const letters = db.collection('letters');
     const moods = db.collection('moods');
+    const drifts = db.collection('drifts');
 
     // Parse user registry
     let userRegistry = {};
@@ -60,15 +61,15 @@ async function migrate() {
     }
     console.log(`✓ 迁移 ${migratedUsers} 个用户`);
 
-    // Migrate letters per user
+    // Migrate letters per user (batch insert)
     let migratedLetters = 0;
     for (const [oldId, newId] of Object.entries(userIdMap)) {
         const key = `starwish_${oldId}_letters`;
         let userLetters = [];
         try { userLetters = JSON.parse(data[key] || '[]'); } catch (e) {}
 
-        for (const l of userLetters) {
-            await letters.insertOne({
+        if (userLetters.length > 0) {
+            const docs = userLetters.map(l => ({
                 userId: newId,
                 text: l.text || '',
                 mood: l.mood || '',
@@ -76,11 +77,33 @@ async function migrate() {
                 history: l.history || [],
                 saved: l.saved || false,
                 createdAt: new Date(l.date || Date.now())
-            });
-            migratedLetters++;
+            }));
+            await letters.insertMany(docs);
+            migratedLetters += docs.length;
         }
     }
-    console.log(`✓ 迁移 ${migratedLetters} 封信件`);
+    console.log(`\u2713 迁移 ${migratedLetters} 封信件`);
+
+    // Migrate drifts per user (batch insert)
+    let migratedDrifts = 0;
+    for (const [oldId, newId] of Object.entries(userIdMap)) {
+        const key = `starwish_${oldId}_drifts`;
+        let userDrifts = [];
+        try { userDrifts = JSON.parse(data[key] || '[]'); } catch (e) {}
+
+        if (userDrifts.length > 0) {
+            const docs = userDrifts.map(d => ({
+                userId: newId,
+                text: d.text || '',
+                mood: d.mood || '',
+                hearts: d.hearts || 0,
+                createdAt: new Date(d.date || Date.now())
+            }));
+            await drifts.insertMany(docs);
+            migratedDrifts += docs.length;
+        }
+    }
+    console.log(`\u2713 迁移 ${migratedDrifts} 个漂流瓶`);
 
     // Migrate moods per user
     let migratedMoods = 0;

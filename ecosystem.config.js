@@ -2,8 +2,8 @@ module.exports = {
     apps: [{
         name: 'starwish',
         script: 'server.js',
-        instances: 'max',
-        exec_mode: 'cluster',
+        instances: 1,
+        exec_mode: 'fork',
         env: { NODE_ENV: 'production', PORT: 3000 },
         max_memory_restart: '256M',
         error_file: 'logs/error.log',

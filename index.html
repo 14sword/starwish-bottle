@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@300;400;600&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=4.0.0">
+    <link rel="stylesheet" href="styles.css?v=4.4.1">
 </head>
 <body>
     <a href="#app" class="sr-only" style="position:absolute;top:-100px;left:0;z-index:10000;background:var(--warm);color:#000;padding:8px 16px;" onfocus="this.style.top='0'" onblur="this.style.top='-100px'" data-i18n="nav.skip">跳到主要内容</a>
@@ -136,6 +136,8 @@
             <div class="onboard-nickname" id="onboard-nickname" style="display:none;">
                 <label for="onboard-name-input" class="sr-only" data-i18n="onboard.nickname_label">你的昵称</label>
                 <input type="text" id="onboard-name-input" data-i18n-placeholder="onboard.nickname_placeholder" placeholder="给自己取个名字..." maxlength="20" autocomplete="off">
+                <label for="onboard-password-input" class="sr-only" data-i18n="onboard.password_label">设置密码</label>
+                <input type="password" id="onboard-password-input" class="login-input" data-i18n-placeholder="onboard.password_placeholder" placeholder="设置密码（至少3位）" maxlength="128" autocomplete="new-password" style="margin-top:8px;">
                 <button class="onboard-start-btn" id="btn-onboard-start" disabled data-i18n="onboard.start">开始旅程</button>
             </div>
         </section>
@@ -490,7 +492,7 @@
 
                 <div class="login-input-wrap">
                     <label for="login-password" class="sr-only" data-i18n="login.password_label">密码</label>
-                    <input type="password" id="login-password" class="login-input" data-i18n-placeholder="login.password_placeholder" placeholder="密码（可选，留空默认）" maxlength="20" autocomplete="current-password">
+                    <input type="password" id="login-password" class="login-input" data-i18n-placeholder="login.password_placeholder_required" placeholder="请输入密码" maxlength="128" autocomplete="current-password">
                 </div>
 
                 <button class="login-btn" id="btn-login" disabled>
@@ -498,7 +500,7 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </button>
 
-                <p class="login-hint" data-i18n="login.hint">数据保存在本地，你的秘密很安全</p>
+                <p class="login-hint" data-i18n="login.hint_password">数据保存在本地，你的密码经过安全加密</p>
             </div>
         </section>
 
@@ -527,9 +529,16 @@
                 </div>
 
                 <div class="profile-actions">
-                    <button class="profile-action-btn" id="btn-subscribe" style="background:linear-gradient(135deg,#a78bfa,#6366f1);color:#fff;border:none;">
+                    <button class="profile-action-btn btn-subscribe-plus" id="btn-subscribe">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                         <span data-i18n="profile.btn_subscribe">升级会员</span>
+                    </button>
+                    <button class="profile-action-btn" id="btn-change-password">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                        </svg>
+                        <span data-i18n="profile.btn_change_password">修改密码</span>
                     </button>
                     <button class="profile-action-btn" id="btn-switch-user">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -605,7 +614,7 @@
                             <li data-i18n="subscribe.feat_mood">心情追踪</li>
                             <li data-i18n="subscribe.feat_noads">无广告</li>
                         </ul>
-                        <button class="plan-btn" onclick="handleCheckout('plus')" data-i18n="subscribe.btn_buy">¥9.9 终身买断</button>
+                        <button class="plan-btn" id="btn-buy-plus" data-plan="plus" data-action="handleCheckout" data-i18n="subscribe.btn_buy">¥9.9 终身买断</button>
                     </div>
                 </div>
 
@@ -675,7 +684,7 @@
         </section>
 
     <!-- Switch Account Modal -->
-    <div class="modal-overlay" id="modal-switch-user" role="dialog" aria-modal="true" data-i18n-aria="modal.switch_aria" aria-label="切换账号" style="display:none;">
+    <div class="modal-overlay" id="modal-switch-user" role="dialog" aria-modal="true" data-i18n-aria="modal.switch_aria" aria-label="切换账号">
         <div class="modal-content">
             <p class="modal-title" data-i18n="modal.switch_title">切换账号</p>
             <div class="modal-user-list" id="modal-user-list"></div>
@@ -684,7 +693,7 @@
     </div>
 
     <!-- Delete Account Modal -->
-    <div class="modal-overlay" id="modal-delete-account" role="dialog" aria-modal="true" data-i18n-aria="modal.delete_aria" aria-label="删除账号" style="display:none;">
+    <div class="modal-overlay" id="modal-delete-account" role="dialog" aria-modal="true" data-i18n-aria="modal.delete_aria" aria-label="删除账号">
         <div class="modal-content">
             <p class="modal-title" data-i18n="modal.delete_title">删除账号</p>
             <p class="modal-desc" data-i18n="modal.delete_desc">此操作不可恢复。你的心事、心情记录、对话历史将全部删除。</p>
@@ -695,8 +704,47 @@
         </div>
     </div>
 
+    <!-- Generic Confirm Modal -->
+    <div class="modal-overlay" id="modal-confirm" role="dialog" aria-modal="true" aria-label="确认操作">
+        <div class="modal-content">
+            <p class="modal-title" id="modal-confirm-title"></p>
+            <p class="modal-desc" id="modal-confirm-desc"></p>
+            <div class="modal-actions">
+                <button class="modal-cancel-btn" id="modal-confirm-cancel" data-i18n="modal.cancel">取消</button>
+                <button class="modal-confirm-btn danger" id="modal-confirm-ok" data-i18n="modal.confirm_delete">确认</button>
+            </div>
+        </div>
+    </div>
+    <!-- Generic Prompt Modal -->
+    <div class="modal-overlay" id="modal-prompt" role="dialog" aria-modal="true" aria-label="输入">
+        <div class="modal-content">
+            <p class="modal-title" id="modal-prompt-title"></p>
+            <textarea id="modal-prompt-input" rows="3" style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px;color:var(--text-1);font-size:var(--type-sm);resize:none;margin-top:8px;"></textarea>
+            <div class="modal-actions">
+                <button class="modal-cancel-btn" id="modal-prompt-cancel" data-i18n="modal.cancel">取消</button>
+                <button class="modal-confirm-btn" id="modal-prompt-ok" data-i18n="modal.confirm_delete">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div class="modal-overlay" id="modal-change-password" role="dialog" aria-modal="true" aria-label="修改密码">
+        <div class="modal-content">
+            <p class="modal-title" data-i18n="profile.change_password_title">修改密码</p>
+            <div style="margin-top:12px;">
+                <input type="password" id="pw-current" class="login-input" data-i18n-placeholder="profile.pw_current_placeholder" placeholder="当前密码" maxlength="128" autocomplete="current-password">
+                <input type="password" id="pw-new" class="login-input" data-i18n-placeholder="profile.pw_new_placeholder" placeholder="新密码（至少3位）" maxlength="128" autocomplete="new-password" style="margin-top:8px;">
+                <input type="password" id="pw-confirm" class="login-input" data-i18n-placeholder="profile.pw_confirm_placeholder" placeholder="确认新密码" maxlength="128" autocomplete="new-password" style="margin-top:8px;">
+            </div>
+            <div class="modal-actions">
+                <button class="modal-cancel-btn" id="btn-pw-cancel" data-i18n="modal.cancel">取消</button>
+                <button class="modal-confirm-btn" id="btn-pw-confirm" data-i18n="profile.btn_change_password">修改密码</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Language Picker Modal -->
-    <div class="modal-overlay" id="modal-lang" role="dialog" aria-modal="true" aria-label="选择语言" style="display:none;">
+    <div class="modal-overlay" id="modal-lang" role="dialog" aria-modal="true" aria-label="选择语言">
         <div class="modal-content">
             <p class="modal-title" data-i18n="misc.language">语言</p>
             <div class="lang-picker-list" id="lang-picker-list">
@@ -754,15 +802,45 @@
         </button>
     </nav>
 
-    <script defer src="i18n.js"></script>
-    <script defer src="audio-engine.js?v=4.0.0"></script>
-    <script defer src="user-system.js"></script>
-    <script defer src="api.js"></script>
-    <script defer src="mood-tracker.js"></script>
-    <script defer src="app.js?v=4.0.0"></script>
+    <script defer src="i18n.js?v=4.5.0"></script>
+    <script defer src="audio-engine.js?v=4.5.0"></script>
+    <script defer src="user-system.js?v=4.5.0"></script>
+    <script defer src="api.js?v=4.5.0"></script>
+    <script defer src="mood-tracker.js?v=4.5.0"></script>
+    <script defer src="core/state.js?v=4.5.0"></script>
+    <script defer src="core/utils.js?v=4.5.0"></script>
+    <script defer src="core/router.js?v=4.5.0"></script>
+    <script defer src="components/toast.js?v=4.5.0"></script>
+    <script defer src="components/modal.js?v=4.5.0"></script>
+    <script defer src="components/particles.js?v=4.5.0"></script>
+    <script defer src="services/letter-api.js?v=4.5.0"></script>
+    <script defer src="services/drift-api.js?v=4.5.0"></script>
+    <script defer src="pages/home.js?v=4.5.0"></script>
+    <script defer src="pages/chat.js?v=4.5.0"></script>
+    <script defer src="pages/drift.js?v=4.5.0"></script>
+    <script defer src="pages/letterbox.js?v=4.5.0"></script>
+    <script defer src="pages/mood.js?v=4.5.0"></script>
+    <script defer src="pages/login.js?v=4.5.0"></script>
+    <script defer src="pages/profile.js?v=4.5.0"></script>
+    <script defer src="pages/subscribe.js?v=4.5.0"></script>
+    <script defer src="app.js?v=4.5.0"></script>
     <script>
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('./sw.js').catch(function() {});
+            navigator.serviceWorker.register('./sw.js?v=4.4.1').then(function(reg) {
+                // Check for SW update every time page loads
+                reg.update().catch(function() {});
+                reg.addEventListener('updatefound', function() {
+                    var newSW = reg.installing;
+                    if (newSW) {
+                        newSW.addEventListener('statechange', function() {
+                            if (newSW.state === 'activated') {
+                                // New SW active — force reload to get fresh code
+                                window.location.reload();
+                            }
+                        });
+                    }
+                });
+            }).catch(function() {});
         }
     </script>
     <script>
@@ -773,6 +851,8 @@
             var langItems = document.querySelectorAll('.lang-picker-item');
             var langDisplay = document.getElementById('lang-current');
             var LANG_NAMES = { zh: '中文', en: 'EN', ja: '日本語', ko: '한국어', es: 'Español', fr: 'Français' };
+
+            function closeLangModal() { langModal.classList.remove('show'); }
 
             function updateLangDisplay() {
                 if (langDisplay) langDisplay.textContent = LANG_NAMES[I18n.getLang()] || 'EN';
@@ -785,22 +865,23 @@
             if (langBtn) {
                 langBtn.addEventListener('click', function() {
                     updateLangDisplay();
-                    langModal.style.display = 'flex';
+                    langModal.classList.add('show');
                 });
             }
             if (langCancel) {
-                langCancel.addEventListener('click', function() { langModal.style.display = 'none'; });
+                langCancel.addEventListener('click', closeLangModal);
             }
             langItems.forEach(function(item) {
                 item.addEventListener('click', function() {
                     I18n.setLang(this.dataset.lang);
                     updateLangDisplay();
-                    langModal.style.display = 'none';
+                    closeLangModal();
+                    if (typeof rerenderCurrentPage === 'function') rerenderCurrentPage();
                 });
             });
             if (langModal) {
                 langModal.addEventListener('click', function(e) {
-                    if (e.target === langModal) langModal.style.display = 'none';
+                    if (e.target === langModal) langModal.classList.remove('show');
                 });
             }
         });

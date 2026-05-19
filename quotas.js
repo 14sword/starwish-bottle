@@ -6,9 +6,11 @@
 const config = require('./config');
 const { getCollection } = require('./db');
 
+const INFINITY = 999999; // JSON-safe representation of unlimited
+
 const QUOTAS = {
     free: { letters: 5, drifts: 10 },
-    plus: { letters: Infinity, drifts: Infinity }
+    plus: { letters: INFINITY, drifts: INFINITY }
 };
 
 /**

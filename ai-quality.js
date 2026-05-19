@@ -12,6 +12,12 @@ const FORBIDDEN = [
     /^#{1,3}\s/m     // markdown headers
 ];
 
+// 轻微扣分模式（不一定致命，但降低质量分）
+const SOFT_PENALTY = [
+    { pattern: /凌晨[一二三四五六七八九十\d]{1,2}点/, issue: 'fabricated_time', penalty: 15 },
+    { pattern: /深夜[一二三四五六七八九十\d]{1,2}点/, issue: 'fabricated_time', penalty: 15 }
+];
+
 /**
  * 评分回复质量
  * @param {string} text AI 生成的回复
@@ -33,6 +39,11 @@ function scoreReply(text, isReply) {
     // Forbidden patterns
     for (const p of FORBIDDEN) {
         if (p.test(text)) { score -= 40; issues.push('forbidden_pattern'); break; }
+    }
+
+    // Soft penalty patterns
+    for (const { pattern, issue, penalty } of SOFT_PENALTY) {
+        if (pattern.test(text)) { score -= penalty; issues.push(issue); }
     }
 
     // Empty/whitespace only

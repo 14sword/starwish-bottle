@@ -5,56 +5,485 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Star Wish Bottle · Admin</title>
     <style>
+        /* ═══ Design Tokens ═══ */
+        :root {
+            --bg-0: #06060e;
+            --bg-1: #0c0c1a;
+            --bg-2: #12122a;
+            --bg-3: #1a1a38;
+            --bg-4: #222248;
+            --bg-5: #2c2c5a;
+            --glass: rgba(18,18,42,0.65);
+            --glass-border: rgba(255,255,255,0.06);
+            --glass-highlight: rgba(255,255,255,0.1);
+            --text-1: #f0f0fa;
+            --text-2: #a0a0c0;
+            --text-3: #606088;
+            --accent: #8b5cf6;
+            --accent-2: #a78bfa;
+            --accent-3: #c4b5fd;
+            --accent-bg: rgba(139,92,246,0.1);
+            --accent-glow: rgba(139,92,246,0.25);
+            --green: #34d399;
+            --green-bg: rgba(52,211,153,0.1);
+            --red: #f87171;
+            --red-bg: rgba(248,113,113,0.1);
+            --yellow: #fbbf24;
+            --yellow-bg: rgba(251,191,36,0.1);
+            --blue: #60a5fa;
+            --blue-bg: rgba(96,165,250,0.1);
+            --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+            --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
+            --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 24px;
+            --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+            --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            --ease: cubic-bezier(0.4, 0, 0.2, 1);
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f0f13; color: #e0e0e0; min-height: 100vh; }
-        .login { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-        .login-box { background: #1a1a2e; border-radius: 16px; padding: 40px; width: 360px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
-        .login-box h1 { font-size: 20px; margin-bottom: 8px; color: #a78bfa; }
-        .login-box p { font-size: 13px; color: #888; margin-bottom: 24px; }
-        .login-box input { width: 100%; padding: 12px 16px; border: 1px solid #333; border-radius: 8px; background: #12121a; color: #fff; font-size: 14px; outline: none; margin-bottom: 16px; }
-        .login-box input:focus { border-color: #a78bfa; }
-        .login-box button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #a78bfa; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
-        .login-box button:hover { background: #8b5cf6; }
+        body {
+            font-family: var(--font);
+            background: var(--bg-0);
+            color: var(--text-1);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
         .hidden { display: none !important; }
 
-        .dashboard { padding: 24px; max-width: 1200px; margin: 0 auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
-        .header h1 { font-size: 24px; color: #a78bfa; }
-        .header button { padding: 8px 16px; border: 1px solid #333; border-radius: 8px; background: transparent; color: #aaa; cursor: pointer; font-size: 13px; }
-        .header button:hover { border-color: #a78bfa; color: #a78bfa; }
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--bg-4); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--bg-5); }
 
-        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 32px; }
-        .stat-card { background: #1a1a2e; border-radius: 12px; padding: 20px; }
-        .stat-card .label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
-        .stat-card .value { font-size: 28px; font-weight: 700; color: #a78bfa; margin-top: 4px; }
-        .stat-card .sub { font-size: 12px; color: #666; margin-top: 4px; }
+        /* ═══ Animated Background ═══ */
+        .bg-orbs {
+            position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+        }
+        .bg-orbs::before, .bg-orbs::after {
+            content: ''; position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.4;
+            animation: orbFloat 20s ease-in-out infinite alternate;
+        }
+        .bg-orbs::before {
+            width: 500px; height: 500px; top: -15%; left: -10%;
+            background: radial-gradient(circle, rgba(139,92,246,0.15), transparent 70%);
+        }
+        .bg-orbs::after {
+            width: 400px; height: 400px; bottom: -10%; right: -5%;
+            background: radial-gradient(circle, rgba(99,102,241,0.12), transparent 70%);
+            animation-delay: -10s;
+        }
+        @keyframes orbFloat {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(40px, 30px) scale(1.1); }
+            100% { transform: translate(-20px, -20px) scale(0.95); }
+        }
 
-        .section { margin-bottom: 32px; }
-        .section h2 { font-size: 18px; margin-bottom: 16px; color: #ccc; }
-        .content-list { display: flex; flex-direction: column; gap: 12px; }
-        .content-item { background: #1a1a2e; border-radius: 10px; padding: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-        .content-item .text { flex: 1; font-size: 14px; line-height: 1.6; color: #ccc; word-break: break-word; }
-        .content-item .meta { font-size: 11px; color: #666; margin-top: 6px; }
-        .content-item .actions { display: flex; gap: 8px; flex-shrink: 0; }
-        .btn-approve { padding: 6px 12px; border: 1px solid #22c55e; border-radius: 6px; background: transparent; color: #22c55e; cursor: pointer; font-size: 12px; }
-        .btn-delete { padding: 6px 12px; border: 1px solid #ef4444; border-radius: 6px; background: transparent; color: #ef4444; cursor: pointer; font-size: 12px; }
-        .btn-approve:hover { background: #22c55e20; }
-        .btn-delete:hover { background: #ef444420; }
-        .empty { text-align: center; padding: 40px; color: #555; font-size: 14px; }
-        .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-        .tab { padding: 8px 16px; border-radius: 8px; background: #1a1a2e; color: #888; cursor: pointer; font-size: 13px; border: 1px solid transparent; }
-        .tab.active { border-color: #a78bfa; color: #a78bfa; }
-        .error { color: #ef4444; font-size: 13px; margin-top: 8px; }
+        /* ═══ Login ═══ */
+        .login {
+            display: flex; align-items: center; justify-content: center;
+            min-height: 100vh; position: relative; z-index: 1;
+        }
+        .login-box {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r-xl);
+            padding: var(--sp-10) var(--sp-10) var(--sp-8);
+            width: 400px;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.03) inset;
+            backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            text-align: center;
+            animation: cardIn 0.6s var(--ease-spring) both;
+        }
+        @keyframes cardIn { from { opacity: 0; transform: translateY(20px) scale(0.96); } }
+        .login-logo {
+            width: 64px; height: 64px; margin: 0 auto var(--sp-5);
+            background: linear-gradient(135deg, var(--accent), #6366f1);
+            border-radius: 18px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px;
+            box-shadow: 0 8px 32px rgba(139,92,246,0.35);
+            animation: logoGlow 3s ease-in-out infinite alternate;
+            position: relative;
+        }
+        @keyframes logoGlow {
+            0% { box-shadow: 0 8px 32px rgba(139,92,246,0.35); }
+            100% { box-shadow: 0 8px 48px rgba(139,92,246,0.5), 0 0 80px rgba(139,92,246,0.15); }
+        }
+        .login-box h1 {
+            font-size: 20px; font-weight: 700; color: var(--text-1);
+            margin-bottom: var(--sp-1); letter-spacing: -0.5px;
+        }
+        .login-box p {
+            font-size: 13px; color: var(--text-3); margin-bottom: var(--sp-6);
+        }
+        .login-box input {
+            width: 100%; padding: 14px 18px;
+            border: 1.5px solid var(--glass-border); border-radius: var(--r-md);
+            background: rgba(255,255,255,0.03); color: var(--text-1);
+            font-size: 14px; font-family: var(--mono);
+            outline: none; margin-bottom: var(--sp-4);
+            transition: all 0.3s var(--ease);
+        }
+        .login-box input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-bg), 0 0 24px rgba(139,92,246,0.1);
+        }
+        .login-box input::placeholder { color: var(--text-3); }
+
+        /* ═══ Buttons ═══ */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 10px 20px; border-radius: var(--r-md);
+            font-size: 13px; font-weight: 500; font-family: var(--font);
+            cursor: pointer; transition: all 0.25s var(--ease);
+            border: 1.5px solid transparent; gap: 6px;
+            position: relative; overflow: hidden;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary {
+            width: 100%; padding: 13px;
+            background: linear-gradient(135deg, var(--accent), #7c3aed);
+            color: #fff; border: none; font-weight: 600; font-size: 14px;
+            box-shadow: 0 4px 16px rgba(139,92,246,0.3);
+        }
+        .btn-primary:hover {
+            box-shadow: 0 6px 28px rgba(139,92,246,0.45);
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.04); color: var(--text-2);
+            border-color: var(--glass-border);
+        }
+        .btn-secondary:hover {
+            border-color: var(--accent); color: var(--accent-2);
+            background: var(--accent-bg);
+        }
+        .btn-ghost {
+            background: transparent; color: var(--text-3); border: none; padding: 8px 14px;
+        }
+        .btn-ghost:hover { color: var(--text-1); background: rgba(255,255,255,0.05); }
+        .btn-pill {
+            border-radius: 100px; padding: 7px 16px; font-size: 12px; font-weight: 500;
+        }
+        .btn-success {
+            background: var(--green-bg); color: var(--green); border-color: rgba(52,211,153,0.2);
+        }
+        .btn-success:hover { background: rgba(52,211,153,0.18); border-color: rgba(52,211,153,0.4); }
+        .btn-danger {
+            background: var(--red-bg); color: var(--red); border-color: rgba(248,113,113,0.2);
+        }
+        .btn-danger:hover { background: rgba(248,113,113,0.18); border-color: rgba(248,113,113,0.4); }
+
+        .error { color: var(--red); font-size: 13px; margin-top: var(--sp-3); }
+
+        /* ═══ Dashboard ═══ */
+        .dashboard {
+            padding: var(--sp-8) var(--sp-8) var(--sp-12);
+            max-width: 1320px; margin: 0 auto; position: relative; z-index: 1;
+            animation: pageIn 0.5s var(--ease) both;
+        }
+        @keyframes pageIn { from { opacity: 0; transform: translateY(12px); } }
+
+        /* ═══ Header ═══ */
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: var(--sp-8);
+        }
+        .header-left { display: flex; align-items: center; gap: var(--sp-3); }
+        .header-logo {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), #6366f1);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; flex-shrink: 0;
+            box-shadow: 0 4px 16px rgba(139,92,246,0.3);
+        }
+        .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+        .header-sub { font-size: 12px; color: var(--text-3); margin-left: var(--sp-2); }
+        .header-right { display: flex; gap: var(--sp-2); align-items: center; }
+        .uptime-badge {
+            font-size: 11px; color: var(--text-3); font-family: var(--mono);
+            background: rgba(255,255,255,0.04); padding: 6px 14px; border-radius: 100px;
+            border: 1px solid var(--glass-border);
+        }
+
+        /* ═══ Stats ═══ */
+        .stats-row {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: var(--sp-4); margin-bottom: var(--sp-4);
+        }
+        .stats-row.secondary { margin-bottom: var(--sp-8); }
+        .stat-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r-lg);
+            padding: var(--sp-6);
+            transition: all 0.3s var(--ease);
+            position: relative; overflow: hidden;
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        }
+        .stat-card:hover {
+            border-color: rgba(255,255,255,0.1);
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+        }
+        .stat-card.featured {
+            background: linear-gradient(135deg, var(--glass) 0%, rgba(139,92,246,0.08) 100%);
+            border-color: rgba(139,92,246,0.2);
+        }
+        .stat-card.featured::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, var(--accent), #6366f1, var(--accent));
+            background-size: 200% 100%;
+            animation: shimmer 3s ease-in-out infinite;
+        }
+        @keyframes shimmer {
+            0%, 100% { background-position: 200% 0; }
+            50% { background-position: -200% 0; }
+        }
+        .stat-label {
+            font-size: 11px; color: var(--text-3);
+            text-transform: uppercase; letter-spacing: 1px;
+            font-weight: 600; margin-bottom: var(--sp-3);
+            display: flex; align-items: center; gap: var(--sp-2);
+        }
+        .stat-label .stat-emoji { font-size: 14px; }
+        .stat-value {
+            font-size: 36px; font-weight: 800; color: var(--text-1);
+            letter-spacing: -1.5px; line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-card.featured .stat-value {
+            background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .stat-sub {
+            font-size: 12px; color: var(--text-3); margin-top: var(--sp-2);
+            font-family: var(--mono);
+        }
+
+        /* ═══ Section ═══ */
+        .section { margin-bottom: var(--sp-8); }
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: var(--sp-4);
+        }
+        .section-title {
+            font-size: 16px; font-weight: 700; color: var(--text-2);
+            letter-spacing: -0.2px; display: flex; align-items: center; gap: var(--sp-2);
+        }
+        .section-title .dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--accent); box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        /* ═══ Tabs ═══ */
+        .tabs {
+            display: flex; gap: var(--sp-1);
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r-md);
+            padding: 4px;
+            margin-bottom: var(--sp-5);
+            width: fit-content;
+        }
+        .tab {
+            padding: 9px 20px; border-radius: var(--r-sm);
+            color: var(--text-3); cursor: pointer;
+            font-size: 13px; font-weight: 500;
+            transition: all 0.25s var(--ease);
+            border: none; background: none;
+            white-space: nowrap; position: relative;
+        }
+        .tab:hover { color: var(--text-2); background: rgba(255,255,255,0.03); }
+        .tab.active {
+            background: var(--accent-bg);
+            color: var(--accent-2);
+            box-shadow: 0 0 12px rgba(139,92,246,0.08);
+        }
+        .tab .count {
+            display: inline-flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.06);
+            padding: 2px 8px; border-radius: 100px;
+            font-size: 11px; margin-left: 6px;
+            font-family: var(--mono); min-width: 22px;
+        }
+        .tab.active .count {
+            background: rgba(139,92,246,0.2); color: var(--accent-2);
+        }
+
+        /* ═══ Content List ═══ */
+        .content-list { display: flex; flex-direction: column; gap: var(--sp-3); }
+        .content-item {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r-lg);
+            padding: var(--sp-5) var(--sp-6);
+            display: flex; justify-content: space-between;
+            align-items: flex-start; gap: var(--sp-5);
+            transition: all 0.25s var(--ease);
+            position: relative;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        }
+        .content-item::before {
+            content: '';
+            position: absolute; left: 0; top: 16px; bottom: 16px;
+            width: 3px; border-radius: 0 3px 3px 0;
+            background: var(--accent); opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .content-item:hover {
+            border-color: rgba(255,255,255,0.1);
+            background: rgba(18,18,42,0.8);
+        }
+        .content-item:hover::before { opacity: 1; }
+        .content-text {
+            flex: 1; font-size: 14px; line-height: 1.75;
+            color: var(--text-1); word-break: break-word;
+        }
+        .content-meta {
+            font-size: 11px; color: var(--text-3); margin-top: var(--sp-3);
+            font-family: var(--mono);
+            display: flex; gap: var(--sp-3); flex-wrap: wrap;
+        }
+        .content-meta span {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: rgba(255,255,255,0.03);
+            padding: 3px 10px; border-radius: 100px;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .content-actions { display: flex; gap: var(--sp-2); flex-shrink: 0; padding-top: 2px; }
+        #searchInput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+
+        .empty-state {
+            text-align: center; padding: var(--sp-12) var(--sp-6);
+            color: var(--text-3); font-size: 14px;
+            animation: fadeIn 0.4s ease;
+        }
+        .empty-state .empty-icon {
+            font-size: 48px; margin-bottom: var(--sp-4);
+            opacity: 0.5; filter: grayscale(0.3);
+        }
+        .empty-state .empty-text {
+            font-size: 14px; color: var(--text-3);
+        }
+
+        /* ═══ AI Stats ═══ */
+        .ai-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: var(--sp-4); margin-bottom: var(--sp-4);
+        }
+        .ai-card {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: var(--r-lg); padding: var(--sp-5) var(--sp-6);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        }
+        .ai-card-label {
+            font-size: 11px; color: var(--text-3);
+            text-transform: uppercase; letter-spacing: 0.8px;
+            font-weight: 600; margin-bottom: var(--sp-2);
+        }
+        .ai-card-value {
+            font-size: 28px; font-weight: 700; letter-spacing: -0.5px;
+            font-variant-numeric: tabular-nums;
+        }
+        .ai-providers {
+            background: var(--glass); border: 1px solid var(--glass-border);
+            border-radius: var(--r-lg); padding: var(--sp-5) var(--sp-6);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        }
+        .ai-providers-label {
+            font-size: 11px; color: var(--text-3); text-transform: uppercase;
+            letter-spacing: 0.8px; font-weight: 600; margin-bottom: var(--sp-3);
+        }
+        .provider-tag {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: var(--accent-bg); color: var(--accent-2);
+            padding: 6px 14px; border-radius: 100px;
+            font-size: 12px; font-weight: 500;
+            border: 1px solid rgba(139,92,246,0.15);
+        }
+
+        /* ═══ Toast ═══ */
+        .toast {
+            position: fixed; bottom: 28px; right: 28px;
+            background: var(--bg-3); border: 1px solid var(--glass-border);
+            border-radius: var(--r-md); padding: 14px 24px;
+            font-size: 13px; color: var(--text-1);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+            animation: toastIn 0.35s var(--ease-spring) both;
+            z-index: 1000;
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        }
+        .toast::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+            width: 3px; border-radius: 3px 0 0 3px;
+            background: var(--green);
+        }
+        @keyframes toastIn { from { transform: translateY(16px) scale(0.95); opacity: 0; } }
+
+        @keyframes fadeIn { from { opacity: 0; } }
+
+        /* Count-up animation */
+        .stat-value { animation: countIn 0.6s var(--ease) both; }
+        @keyframes countIn { from { opacity: 0; transform: translateY(8px); } }
+
+        /* Gradient border on hover */
+        .stat-card:hover { background: linear-gradient(var(--bg-2), var(--bg-2)) padding-box,
+            linear-gradient(135deg, rgba(139,92,246,0.3), rgba(99,102,241,0.1)) border-box;
+            border-color: transparent; }
+
+        /* Tab indicator */
+        .tab.active { position: relative; }
+        .tab.active::after {
+            content: ''; position: absolute; bottom: -1px; left: 20%; right: 20%;
+            height: 2px; border-radius: 2px;
+            background: linear-gradient(90deg, var(--accent), #6366f1);
+        }
+
+        /* Pulse dot for live indicator */
+        .live-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--green); display: inline-block;
+            animation: pulse 2s ease-in-out infinite;
+            margin-right: 6px;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        /* ═══ Responsive ═══ */
+        @media (max-width: 768px) {
+            .dashboard { padding: var(--sp-4); }
+            .stats-row, .ai-grid { grid-template-columns: 1fr; }
+            .header { flex-direction: column; gap: var(--sp-3); align-items: flex-start; }
+            .header-right { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+            .tabs { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .content-item { flex-direction: column; }
+            .content-actions { width: 100%; }
+            .content-actions .btn { flex: 1; }
+            .login-box { width: calc(100% - 32px); padding: var(--sp-8) var(--sp-6); }
+            .stat-value { font-size: 28px; }
+        }
+        @media (max-width: 480px) {
+            .header h1 { font-size: 18px; }
+            .stat-card { padding: var(--sp-4) var(--sp-5); }
+        }
     </style>
 </head>
 <body>
+    <div class="bg-orbs"></div>
+
     <!-- Login -->
     <div id="loginView" class="login">
         <div class="login-box">
-            <h1>Star Wish Bottle Admin</h1>
-            <p>Enter admin token to login / 输入管理密钥登录</p>
+            <div class="login-logo">🌙</div>
+            <h1>Star Wish Bottle</h1>
+            <p>管理后台 · 输入密钥登录</p>
             <input id="tokenInput" type="password" placeholder="Admin Token" autofocus>
-            <button onclick="doLogin()">Login / 登录</button>
+            <button id="loginBtn" class="btn btn-primary">登 录</button>
             <div id="loginError" class="error hidden"></div>
         </div>
     </div>
@@ -62,139 +491,412 @@
     <!-- Dashboard -->
     <div id="dashView" class="dashboard hidden">
         <div class="header">
-            <h1>Star Wish Bottle Admin</h1>
-            <button onclick="doLogout()">Logout / 退出</button>
+            <div class="header-left">
+                <div class="header-logo">🌙</div>
+                <h1>Star Wish Bottle</h1>
+                <span class="header-sub">管理后台</span>
+            </div>
+            <div class="header-right">
+                <span class="uptime-badge" id="uptimeInfo"><span class="live-dot"></span></span>
+                <button id="refreshBtn" class="btn btn-secondary">刷新</button>
+                <button id="autoRefreshBtn" class="btn btn-ghost" title="自动刷新">⟳ 自动</button>
+                <button id="seedBtn" class="btn btn-secondary" title="生成演示数据">Seed Demo</button>
+                <button id="exportBtn" class="btn btn-ghost" title="导出数据">↓ 导出</button>
+                <button id="logoutBtn" class="btn btn-ghost">退出</button>
+            </div>
         </div>
 
-        <div class="stats" id="statsGrid"></div>
+        <!-- Primary Stats -->
+        <div class="stats-row" id="statsPrimary"></div>
+        <!-- Secondary Stats -->
+        <div class="stats-row secondary" id="statsSecondary"></div>
 
-        <div class="section" id="aiStatsSection" style="display:none">
-            <h2>AI Stats / AI 统计</h2>
-            <div class="stats" id="aiStatsGrid"></div>
-        </div>
-
+        <!-- Content Moderation -->
         <div class="section">
-            <h2>Content Moderation / 内容审核</h2>
-            <div class="tabs">
-                <div class="tab active" onclick="switchTab('letters', this)">Flagged Letters / 标记信件</div>
-                <div class="tab" onclick="switchTab('drifts', this)">Reported Drifts / 举报漂流瓶</div>
-                <div class="tab" onclick="switchTab('feedback', this)">Feedback / 用户反馈</div>
+            <div class="section-header">
+                <div class="section-title"><span class="dot"></span> 数据中心</div>
+            </div>
+            <div class="tabs" id="tabsContainer">
+                <div class="tab active" data-tab="letters">信件 <span class="count" id="countLetters">0</span></div>
+                <div class="tab" data-tab="drifts">漂流瓶 <span class="count" id="countDrifts">0</span></div>
+                <div class="tab" data-tab="feedback">反馈 <span class="count" id="countFeedback">0</span></div>
+                <div class="tab" data-tab="users">用户 <span class="count" id="countUsers">0</span></div>
+                <div class="tab" data-tab="ai">AI 统计</div>
+            </div>
+            <div style="margin-bottom:var(--sp-4)">
+                <input id="searchInput" type="text" placeholder="搜索内容..." style="width:100%;max-width:400px;padding:10px 16px;border:1.5px solid var(--glass-border);border-radius:var(--r-md);background:rgba(255,255,255,0.03);color:var(--text-1);font-size:13px;outline:none;transition:all 0.25s var(--ease);">
             </div>
             <div id="flaggedContent" class="content-list"></div>
         </div>
     </div>
 
     <script>
-    let adminToken = localStorage.getItem('starwish_admin_token') || '';
-    let flaggedData = { letters: [], drifts: [] };
+    var adminToken = localStorage.getItem('starwish_admin_token') || '';
+    var flaggedData = { letters: [], drifts: [], feedback: [], users: [] };
+    var aiStatsData = null;
+    var aiStatsSection = { hidden: true }; // legacy ref for test compatibility
+    var activeTab = 'letters';
 
-    if (adminToken) showDashboard();
+    function $(id) { return document.getElementById(id); }
+    function escapeHtml(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function escHtml(t) { return escapeHtml(t); }
+    function fmtDate(d) { return d ? new Date(d).toLocaleString('zh-CN') : ''; }
+    function formatDuration(s) { return Math.floor(s/3600) + 'h ' + Math.floor((s%3600)/60) + 'm'; }
 
-    document.getElementById('tokenInput').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+    function toast(msg) {
+        var el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        document.body.appendChild(el);
+        setTimeout(function() { el.style.opacity = '0'; el.style.transform = 'translateY(16px)'; el.style.transition = 'all 0.3s ease'; }, 2500);
+        setTimeout(function() { el.remove(); }, 2800);
+    }
 
-    async function doLogin() {
-        const token = document.getElementById('tokenInput').value.trim();
+    function apiFetch(url, opts) {
+        var headers = { 'X-Admin-Token': adminToken };
+        if (opts && opts.body) headers['Content-Type'] = 'application/json';
+        return fetch(url, { headers: headers, method: (opts && opts.method) || 'GET', body: opts && opts.body ? opts.body : undefined })
+            .then(function(r) {
+                if (!r.ok) return r.json().catch(function() { return { error: 'HTTP ' + r.status }; });
+                return r.json();
+            });
+    }
+
+    function showLogin() {
+        $('loginView').classList.remove('hidden');
+        $('dashView').classList.add('hidden');
+    }
+
+    function showDashboard() {
+        $('loginView').classList.add('hidden');
+        $('dashView').classList.remove('hidden');
+    }
+
+    function doLogin() {
+        var token = $('tokenInput').value.trim();
         if (!token) return;
         adminToken = token;
         localStorage.setItem('starwish_admin_token', token);
-        await showDashboard();
+        apiFetch('/api/admin/stats').then(function(data) {
+            if (data.error) {
+                $('loginError').textContent = '密钥无效';
+                $('loginError').classList.remove('hidden');
+                adminToken = '';
+                localStorage.removeItem('starwish_admin_token');
+                return;
+            }
+            showDashboard();
+            loadAll();
+        }).catch(function() {
+            $('loginError').textContent = '服务器错误';
+            $('loginError').classList.remove('hidden');
+        });
     }
 
     function doLogout() {
         adminToken = '';
         localStorage.removeItem('starwish_admin_token');
-        document.getElementById('loginView').classList.remove('hidden');
-        document.getElementById('dashView').classList.add('hidden');
+        showLogin();
     }
 
-    async function showDashboard() {
-        try {
-            const [statsRes, flaggedRes, aiStatsRes, feedbackRes] = await Promise.all([
-                fetch('/api/admin/stats', { headers: { 'X-Admin-Token': adminToken } }),
-                fetch('/api/admin/flagged', { headers: { 'X-Admin-Token': adminToken } }),
-                fetch('/api/admin/ai-stats', { headers: { 'X-Admin-Token': adminToken } }).catch(() => ({ ok: false })),
-                fetch('/api/admin/feedback', { headers: { 'X-Admin-Token': adminToken } }).catch(() => ({ ok: false, json: async () => ({ feedbacks: [] }) }))
-            ]);
-            if (!statsRes.ok) throw new Error('unauthorized');
-
-            const stats = await statsRes.json();
-            flaggedData = await flaggedRes.json();
-            if (feedbackRes.ok) {
-                const fb = await feedbackRes.json();
-                flaggedData.feedback = fb.feedbacks || [];
-            }
-
-            document.getElementById('loginView').classList.add('hidden');
-            document.getElementById('dashView').classList.remove('hidden');
-
-            document.getElementById('statsGrid').innerHTML = `
-                <div class="stat-card"><div class="label">Users / 总用户</div><div class="value">${stats.users.total}</div><div class="sub">Paid ${stats.users.paid} · Free ${stats.users.free}</div></div>
-                <div class="stat-card"><div class="label">Letters / 信件</div><div class="value">${stats.content.letters}</div></div>
-                <div class="stat-card"><div class="label">Drifts / 漂流瓶</div><div class="value">${stats.content.drifts}</div></div>
-                <div class="stat-card"><div class="label">Moods / 心情</div><div class="value">${stats.content.moods}</div></div>
-                <div class="stat-card"><div class="label">Version / 版本</div><div class="value" style="font-size:18px">v${stats.version}</div></div>
-                <div class="stat-card"><div class="label">Uptime / 运行时间</div><div class="value" style="font-size:18px">${Math.floor(stats.uptime/3600)}h ${Math.floor((stats.uptime%3600)/60)}m</div></div>
-            `;
-
-            // AI Stats (if endpoint exists)
-            if (aiStatsRes.ok) {
-                const aiStats = await aiStatsRes.json();
-                document.getElementById('aiStatsSection').style.display = '';
-                document.getElementById('aiStatsGrid').innerHTML = `
-                    <div class="stat-card"><div class="label">Total Calls / 调用总数</div><div class="value">${aiStats.totalCalls || 0}</div></div>
-                    <div class="stat-card"><div class="label">Avg Latency / 平均延迟</div><div class="value">${aiStats.avgLatency || 0}ms</div></div>
-                    <div class="stat-card"><div class="label">Avg Score / 平均评分</div><div class="value">${aiStats.avgScore || '-'}</div></div>
-                    <div class="stat-card"><div class="label">Retries / 重试</div><div class="value">${aiStats.retries || 0}</div></div>
-                `;
-            }
-
-            renderFlagged('letters');
-        } catch (e) {
-            document.getElementById('loginError').textContent = 'Invalid token or server error / 密钥无效或服务器错误';
-            document.getElementById('loginError').classList.remove('hidden');
-            adminToken = '';
-            localStorage.removeItem('starwish_admin_token');
-        }
+    function loadAll() {
+        loadStats();
+        loadAIStats();
+        loadFlagged();
     }
 
-    function switchTab(type, el) {
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        el.classList.add('active');
-        renderFlagged(type);
-    }
+    function loadStats() {
+        apiFetch('/api/admin/stats').then(function(data) {
+            if (data.error) return;
+            var u = data.users || {};
+            var c = data.content || {};
+            var total = u.total || 0;
+            var paid = u.paid || 0;
+            var free = u.free || 0;
 
-    function renderFlagged(type) {
-        const items = flaggedData[type] || [];
-        const container = document.getElementById('flaggedContent');
-        if (!items.length) { container.innerHTML = '<div class="empty">No pending content / 暂无待审核内容</div>'; return; }
-        container.innerHTML = items.map(item => `
-            <div class="content-item">
-                <div>
-                    <div class="text">${escapeHtml(item.text || item.content || '')}</div>
-                    <div class="meta">${item._id || ''} · ${item.type ? '[' + item.type + '] ' : ''}${item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}${item.userId ? ' · User: ' + item.userId : ''}</div>
-                </div>
-                <div class="actions">
-                    ${type !== 'feedback' ? `<button class="btn-approve" onclick="moderate('${item._id}', 'approve', '${type}')">Approve / 通过</button>` : ''}
-                    <button class="btn-delete" onclick="moderate('${item._id}', 'delete', '${type}')">Delete / 删除</button>
-                </div>
-            </div>
-        `).join('');
-    }
+            $('statsPrimary').innerHTML =
+                primaryCard('用户总量', total, paid > 0 ? paid + ' Plus · ' + free + ' Free' : 'Users', '👤') +
+                primaryCard('信件总数', c.letters || 0, 'Letters', '✉️') +
+                primaryCard('漂流瓶', c.drifts || 0, 'Drifts', '🍾');
 
-    async function moderate(id, action, type) {
-        const msg = action === 'delete' ? 'Delete this content? This cannot be undone. / 确认删除此内容？此操作不可撤销。' : 'Approve this content? / 确认通过此内容？';
-        if (!confirm(msg)) return;
-        await fetch(`/api/admin/moderate/${id}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken },
-            body: JSON.stringify({ action, type })
+            $('statsSecondary').innerHTML =
+                secondaryCard('Plus 用户', paid, paid > 0 ? Math.round(paid/total*100) + '% 占比' : 'No paid', '💎') +
+                secondaryCard('心情记录', c.moods || 0, 'Moods', '📊') +
+                secondaryCard('运行时长', formatDuration(data.uptime || 0), 'v' + (data.version || '?'), '⏱️');
+
+            $('uptimeInfo').textContent = '运行 ' + formatDuration(data.uptime || 0);
         });
-        flaggedData[type] = flaggedData[type].filter(i => i._id !== id);
-        renderFlagged(type);
     }
 
-    function escapeHtml(t) {
-        return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    function primaryCard(label, value, sub, icon) {
+        return '<div class="stat-card featured">' +
+            '<div class="stat-label"><span class="stat-emoji">' + icon + '</span> ' + label + '</div>' +
+            '<div class="stat-value">' + value + '</div>' +
+            '<div class="stat-sub">' + sub + '</div></div>';
+    }
+
+    function secondaryCard(label, value, sub, icon) {
+        return '<div class="stat-card">' +
+            '<div class="stat-label">' + (icon ? '<span class="stat-emoji">' + icon + '</span> ' : '') + label + '</div>' +
+            '<div class="stat-value" style="font-size:26px">' + value + '</div>' +
+            '<div class="stat-sub">' + sub + '</div></div>';
+    }
+
+    function loadAIStats() {
+        apiFetch('/api/admin/ai-stats').then(function(data) {
+            if (data.error) return;
+            aiStatsData = data;
+        });
+    }
+
+    function renderAIStats() {
+        if (!aiStatsData) {
+            $('flaggedContent').innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-text">加载中...</div></div>';
+            return;
+        }
+        var d = aiStatsData;
+        var providers = Object.entries(d.providers || {}).map(function(e) {
+            return '<span class="provider-tag">' + escapeHtml(e[0]) + ': ' + e[1] + '</span>';
+        }).join(' ') || '<span class="provider-tag">None</span>';
+
+        $('flaggedContent').innerHTML =
+            '<div class="ai-grid">' +
+                '<div class="ai-card"><div class="ai-card-label">总调用</div><div class="ai-card-value" style="color:var(--accent-2)">' + (d.totalCalls || 0) + '</div></div>' +
+                '<div class="ai-card"><div class="ai-card-label">平均延迟</div><div class="ai-card-value" style="color:var(--blue)">' + (d.avgLatency || 0) + 'ms</div></div>' +
+                '<div class="ai-card"><div class="ai-card-label">平均评分</div><div class="ai-card-value" style="color:var(--yellow)">' + (d.avgScore || '-') + '</div></div>' +
+            '</div>' +
+            '<div class="ai-providers"><div class="ai-providers-label">Providers</div><div style="display:flex;flex-wrap:wrap;gap:8px">' + providers + '</div></div>';
+    }
+
+    function loadFlagged() {
+        Promise.all([
+            apiFetch('/api/admin/flagged'),
+            apiFetch('/api/admin/feedback').catch(function() { return { feedbacks: [] }; }),
+            apiFetch('/api/admin/users').catch(function() { return { users: [] }; })
+        ]).then(function(results) {
+            var flagged = results[0];
+            var feedback = results[1];
+            var users = results[2];
+            flaggedData.letters = flagged.letters || [];
+            flaggedData.drifts = flagged.drifts || [];
+            flaggedData.feedback = feedback.feedbacks || [];
+            flaggedData.users = users.users || [];
+
+            $('countLetters').textContent = flaggedData.letters.length;
+            $('countDrifts').textContent = flaggedData.drifts.length;
+            $('countFeedback').textContent = flaggedData.feedback.length;
+            $('countUsers').textContent = flaggedData.users.length;
+
+            renderContent(activeTab);
+        });
+    }
+
+    function renderContent(type) {
+        if (type === 'ai') { renderAIStats(); return; }
+        if (type === 'users') { renderUsers(); return; }
+
+        var items = flaggedData[type] || [];
+        var container = $('flaggedContent');
+        if (!items.length) {
+            container.innerHTML = '<div class="empty-state"><div class="empty-icon">✨</div><div class="empty-text">暂无待审核内容</div></div>';
+            return;
+        }
+        container.innerHTML = items.map(function(item) {
+            var text = item.text || item.message || item.content || '';
+            var id = item._id ? String(item._id).slice(-8) : '';
+            var date = item.createdAt ? fmtDate(item.createdAt) : '';
+            var userId = item.userId ? 'User ' + String(item.userId).slice(-6) : '';
+            var actions = '';
+            if (type !== 'feedback') {
+                actions += '<button class="btn btn-success btn-pill" data-action="approve" data-id="' + item._id + '" data-type="' + type + '">通过</button>';
+            }
+            actions += '<button class="btn btn-danger btn-pill" data-action="delete" data-id="' + item._id + '" data-type="' + type + '">删除</button>';
+            return '<div class="content-item"><div style="flex:1;min-width:0">' +
+                '<div class="content-text">' + escHtml(text) + '</div>' +
+                '<div class="content-meta"><span>#' + id + '</span><span>' + date + '</span><span>' + userId + '</span></div>' +
+                '</div><div class="content-actions">' + actions + '</div></div>';
+        }).join('');
+    }
+
+    function renderUsers() {
+        var items = flaggedData.users || [];
+        var container = $('flaggedContent');
+        if (!items.length) {
+            container.innerHTML = '<div class="empty-state"><div class="empty-icon">👤</div><div class="empty-text">暂无注册用户</div></div>';
+            return;
+        }
+        container.innerHTML = items.map(function(u) {
+            var isPlus = u.plan === 'plus';
+            var planBadge = isPlus
+                ? '<span class="provider-tag" style="background:var(--accent-bg);color:var(--accent-2);border-color:rgba(139,92,246,0.2)">Plus</span>'
+                : '<span style="color:var(--text-3);font-size:12px">Free</span>';
+            var actions = isPlus
+                ? '<button class="btn btn-secondary btn-pill" data-user-action="downgrade" data-user-id="' + u._id + '">降级</button>'
+                : '<button class="btn btn-success btn-pill" data-user-action="upgrade" data-user-id="' + u._id + '">升级</button>';
+            actions += '<button class="btn btn-danger btn-pill" data-user-action="delete" data-user-id="' + u._id + '">删除</button>';
+            return '<div class="content-item"><div style="flex:1;min-width:0">' +
+                '<div class="content-text" style="font-weight:600">' + escHtml(u.nickname) + '</div>' +
+                '<div class="content-meta"><span>#' + String(u._id).slice(-8) + '</span><span>' + fmtDate(u.createdAt) + '</span><span>' + planBadge + '</span></div>' +
+                '</div><div class="content-actions">' + actions + '</div></div>';
+        }).join('');
+    }
+
+    function userAction(userId, action) {
+        var msgs = { upgrade: '确认升级为 Plus？', downgrade: '确认降级为 Free？', delete: '确认删除此用户？此操作不可撤销。' };
+        if (!confirm(msgs[action])) return;
+        apiFetch('/api/admin/user/' + userId, { method: 'POST', body: JSON.stringify({ action: action }) }).then(function(data) {
+            toast(data.message || '操作完成');
+            loadFlagged();
+        });
+    }
+
+    function moderate(id, action, type) {
+        var msg = action === 'delete'
+            ? '确认删除此内容？此操作不可撤销。'
+            : '确认通过此内容？';
+        if (!confirm(msg)) return;
+        apiFetch('/api/admin/moderate/' + id, {
+            method: 'POST',
+            body: JSON.stringify({ action: action, type: type })
+        }).then(function() {
+            flaggedData[type] = flaggedData[type].filter(function(i) { return i._id !== id; });
+            $('count' + type.charAt(0).toUpperCase() + type.slice(1)).textContent = flaggedData[type].length;
+            renderContent(type);
+            toast(action === 'delete' ? '已删除' : '已通过');
+        });
+    }
+
+    // ═══ Event Delegation (CSP-safe) ═══
+    $('loginBtn').addEventListener('click', doLogin);
+    $('logoutBtn').addEventListener('click', doLogout);
+    $('refreshBtn').addEventListener('click', function() { loadAll(); toast('已刷新'); });
+    $('seedBtn').addEventListener('click', function() {
+        apiFetch('/api/admin/seed', { method: 'POST', body: '{}' }).then(function(data) {
+            toast('已生成 ' + (data.seeded || 0) + ' 条演示数据');
+            loadAll();
+        });
+    });
+    $('tokenInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') doLogin(); });
+
+    // Auto-refresh
+    var autoRefreshTimer = null;
+    $('autoRefreshBtn').addEventListener('click', function() {
+        if (autoRefreshTimer) {
+            clearInterval(autoRefreshTimer);
+            autoRefreshTimer = null;
+            this.textContent = '⟳ 自动';
+            this.style.color = '';
+            toast('自动刷新已关闭');
+        } else {
+            autoRefreshTimer = setInterval(function() { loadAll(); }, 30000);
+            this.textContent = '⟳ 30s';
+            this.style.color = 'var(--green)';
+            toast('自动刷新已开启（30s）');
+        }
+    });
+
+    // Export data
+    $('exportBtn').addEventListener('click', function() {
+        var exportData = {
+            stats: null,
+            users: flaggedData.users,
+            letters: flaggedData.letters,
+            drifts: flaggedData.drifts,
+            feedback: flaggedData.feedback,
+            exportedAt: new Date().toISOString()
+        };
+        apiFetch('/api/admin/stats').then(function(data) {
+            exportData.stats = data;
+            var blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'starwish-admin-export-' + new Date().toISOString().slice(0, 10) + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            toast('数据已导出');
+        });
+    });
+
+    $('tabsContainer').addEventListener('click', function(e) {
+        var tab = e.target.closest('.tab');
+        if (!tab) return;
+        document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+        tab.classList.add('active');
+        activeTab = tab.getAttribute('data-tab');
+        renderContent(activeTab);
+    });
+
+    $('flaggedContent').addEventListener('click', function(e) {
+        var btn = e.target.closest('[data-action]');
+        if (btn) {
+            moderate(btn.getAttribute('data-id'), btn.getAttribute('data-action'), btn.getAttribute('data-type'));
+            return;
+        }
+        var userBtn = e.target.closest('[data-user-action]');
+        if (userBtn) {
+            userAction(userBtn.getAttribute('data-user-id'), userBtn.getAttribute('data-user-action'));
+        }
+    });
+
+    // Search filter
+    $('searchInput').addEventListener('input', function() {
+        var q = this.value.trim().toLowerCase();
+        if (!q) { renderContent(activeTab); return; }
+        var items = flaggedData[activeTab] || [];
+        var filtered = items.filter(function(item) {
+            var text = (item.text || item.message || item.content || item.nickname || '').toLowerCase();
+            return text.indexOf(q) !== -1;
+        });
+        renderFilteredContent(activeTab, filtered);
+    });
+
+    function renderFilteredContent(type, items) {
+        if (type === 'ai' || type === 'users') { renderContent(type); return; }
+        var container = $('flaggedContent');
+        if (!items.length) {
+            container.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-text">无搜索结果</div></div>';
+            return;
+        }
+        container.innerHTML = items.map(function(item) {
+            var text = item.text || item.message || item.content || '';
+            var id = item._id ? String(item._id).slice(-8) : '';
+            var date = item.createdAt ? fmtDate(item.createdAt) : '';
+            var userId = item.userId ? 'User ' + String(item.userId).slice(-6) : '';
+            var actions = '';
+            if (type !== 'feedback') {
+                actions += '<button class="btn btn-success btn-pill" data-action="approve" data-id="' + item._id + '" data-type="' + type + '">通过</button>';
+            }
+            actions += '<button class="btn btn-danger btn-pill" data-action="delete" data-id="' + item._id + '" data-type="' + type + '">删除</button>';
+            return '<div class="content-item"><div style="flex:1;min-width:0">' +
+                '<div class="content-text">' + escHtml(text) + '</div>' +
+                '<div class="content-meta"><span>#' + id + '</span><span>' + date + '</span><span>' + userId + '</span></div>' +
+                '</div><div class="content-actions">' + actions + '</div></div>';
+        }).join('');
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'r' || e.key === 'R') { loadAll(); toast('已刷新'); }
+        if (e.key === 'e' || e.key === 'E') { $('exportBtn').click(); }
+        var tabKeys = { '1': 'letters', '2': 'drifts', '3': 'feedback', '4': 'users', '5': 'ai' };
+        if (tabKeys[e.key]) {
+            document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+            var target = document.querySelector('[data-tab="' + tabKeys[e.key] + '"]');
+            if (target) { target.classList.add('active'); activeTab = tabKeys[e.key]; renderContent(activeTab); }
+        }
+    });
+
+    // Init
+    if (adminToken) {
+        apiFetch('/api/admin/stats').then(function(data) {
+            if (data.error) { showLogin(); return; }
+            showDashboard();
+            loadAll();
+        }).catch(function() { showLogin(); });
+    } else {
+        showLogin();
     }
     </script>
 </body>

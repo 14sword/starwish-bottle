@@ -1,26 +1,43 @@
-const CACHE_NAME = 'starwish-v4.0.0';
+const CACHE_NAME = 'starwish-v4.5.0';
 const MAX_CACHE_ENTRIES = 50;
 const STATIC_ASSETS = [
     '/',
     '/index.html',
     '/styles.css',
-    '/app.js',
     '/api.js',
     '/audio-engine.js',
     '/user-system.js',
     '/mood-tracker.js',
     '/i18n.js',
+    '/core/state.js',
+    '/core/utils.js',
+    '/core/router.js',
+    '/components/toast.js',
+    '/components/modal.js',
+    '/components/particles.js',
+    '/services/letter-api.js',
+    '/services/drift-api.js',
+    '/pages/home.js',
+    '/pages/chat.js',
+    '/pages/drift.js',
+    '/pages/letterbox.js',
+    '/pages/mood.js',
+    '/pages/login.js',
+    '/pages/profile.js',
+    '/pages/subscribe.js',
+    '/app.js',
     '/manifest.json',
     '/icon.svg'
 ];
 
 self.addEventListener('install', event => {
+    self.skipWaiting();
     event.waitUntil(
         caches.open(CACHE_NAME).then(cache =>
             Promise.all(STATIC_ASSETS.map(url =>
                 cache.add(url).catch(e => console.warn('[SW] cache add failed:', url, e.message))
             ))
-        ).then(() => self.skipWaiting())
+        )
     );
 });
 
@@ -28,29 +45,20 @@ self.addEventListener('activate', event => {
     event.waitUntil(
         caches.keys().then(keys =>
             Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-        )
+        ).then(() => self.clients.claim())
     );
-    self.clients.claim();
 });
-
-async function trimCache(cache, maxEntries) {
-    const keys = await cache.keys();
-    if (keys.length > maxEntries) {
-        await Promise.all(keys.slice(0, keys.length - maxEntries).map(k => cache.delete(k)));
-    }
-}
 
 self.addEventListener('fetch', event => {
     const { request } = event;
 
-    // Skip non-http(s) requests (extensions, data:, etc.)
     if (!request.url.startsWith('http://') && !request.url.startsWith('https://')) return;
 
-    // API requests: network only (AI streaming cannot be cached)
+    // API requests: network only
     if (request.url.includes('/api/')) {
         event.respondWith(
             fetch(request).catch(() => {
-                return new Response(JSON.stringify({ error: 'offline', message: 'Network unavailable, please try again later' }), {
+                return new Response(JSON.stringify({ error: 'offline', message: 'Network unavailable' }), {
                     headers: { 'Content-Type': 'application/json' },
                     status: 503
                 });
@@ -59,28 +67,23 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // Static assets: stale-while-revalidate
+    // ALL requests: network-first (never serve stale)
     event.respondWith(
-        caches.open(CACHE_NAME).then(cache => {
-            return cache.match(request).then(cached => {
-                if (cached) console.log('[SW] cache HIT:', request.url.split('/').pop() || '/');
-                else console.log('[SW] cache MISS:', request.url.split('/').pop() || '/');
-
-                const fetched = fetch(request).then(response => {
-                    if (response.ok) {
-                        cache.put(request, response.clone());
-                        trimCache(cache, MAX_CACHE_ENTRIES);
-                    }
-                    return response;
-                }).catch(() => cached || new Response('', { status: 504, statusText: 'Offline' }));
-
-                return cached || fetched;
-            });
-        }).catch(() => {
-            if (request.mode === 'navigate') {
-                return caches.match('/index.html');
+        fetch(request).then(async (response) => {
+            if (response.ok) {
+                const cache = await caches.open(CACHE_NAME);
+                cache.put(request, response.clone());
+                var keys = await cache.keys();
+                if (keys.length > MAX_CACHE_ENTRIES) {
+                    await Promise.all(keys.slice(0, keys.length - MAX_CACHE_ENTRIES).map(k => cache.delete(k)));
+                }
             }
-            return new Response('', { status: 504, statusText: 'Offline' });
+            return response;
+        }).catch(async () => {
+            // Offline fallback: serve from cache
+            const cache = await caches.open(CACHE_NAME);
+            const cached = await cache.match(request);
+            return cached || new Response('Offline', { status: 504 });
         })
     );
 });

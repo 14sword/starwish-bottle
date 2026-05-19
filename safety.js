@@ -2,6 +2,7 @@
  * 星愿瓶 — 内容安全模块
  * 输入审核（关键词+AI分类） + 输出审核（敏感词+免责声明）
  */
+const { getCollection } = require('./db');
 
 // 关键词库：自杀/自残/暴力/色情 4 类，中英双语
 const KEYWORDS = {
@@ -49,7 +50,10 @@ function checkInput(text) {
     const isFlagged = categories.length > 0 && !isCrisis;
 
     if (isCrisis) return { safe: false, level: 'crisis', categories };
-    if (isFlagged) return { safe: true, level: 'flagged', categories };
+    if (isFlagged) {
+        logSafetyEvent('flagged_input', null, { text: text.substring(0, 200), categories });
+        return { safe: true, level: 'flagged', categories };
+    }
     return { safe: true, level: 'safe', categories: [] };
 }
 
@@ -88,9 +92,20 @@ function checkOutput(text, lang) {
  * 安全事件日志（不记录原文）
  */
 function logSafetyEvent(type, ip, extra) {
-    // Truncate IP for privacy (keep first 3 octets for IPv4)
     const safeIp = ip ? ip.replace(/(\d+\.\d+\.\d+)\.\d+/, '$1.*') : 'unknown';
     console.log(`[Safety] ${type} | IP:${safeIp} | ${JSON.stringify(extra || {})}`);
+
+    try {
+        getCollection('feedbacks').insertOne({
+            type: 'safety_event',
+            eventType: type,
+            ip: safeIp,
+            details: extra || {},
+            createdAt: new Date()
+        }).catch(e => console.warn('[Safety] DB write failed:', e.message));
+    } catch (e) {
+        // db module not available (offline/test mode)
+    }
 }
 
 module.exports = { checkInput, checkOutput, logSafetyEvent, KEYWORDS, OUTPUT_BLOCKED };

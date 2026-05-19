@@ -37,11 +37,14 @@ jobs:
           curl -sf http://localhost:3000/ > /dev/null || exit 1
           kill %1 2>/dev/null || true
 
-  lint:
+  syntax:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check for syntax errors
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
         run: |
           node --check server.js
           node --check app.js

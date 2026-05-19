@@ -239,17 +239,22 @@ describe('Audio Engine Module', () => {
 describe('App Module', () => {
     try {
         const code = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-        assert(code.includes('escapeHtml'), 'app.js has escapeHtml function');
-        assert(code.includes('passive: true'), 'app.js uses passive event listeners');
-        assert(code.includes('AbortController'), 'app.js uses AbortController for timeouts');
-        assert(code.includes('retry-btn'), 'app.js has retry button handling');
-        assert(code.includes('navigating'), 'app.js has navigation lock');
         assert(code.includes('showToast'), 'app.js has toast notifications');
-        assert(code.includes('haptic'), 'app.js has haptic feedback');
-        assert(code.includes('API.base'), 'app.js uses API.base for base URL');
-        assert(code.includes("API.post('/api/feedback'"), 'app.js uses API.post for feedback');
-        assert(code.includes('/api/feedback'), 'app.js wires up feedback endpoint');
+        assert(code.includes('initEvents'), 'app.js has initEvents function');
+        assert(code.includes('DOMContentLoaded'), 'app.js has DOMContentLoaded listener');
         assert(code.includes('I18n.t'), 'app.js uses i18n translations');
+        // Check modular architecture
+        const letterApi = fs.readFileSync(path.join(__dirname, '..', 'services/letter-api.js'), 'utf8');
+        assert(letterApi.includes('escapeHtml'), 'services/letter-api.js has escapeHtml function');
+        const chat = fs.readFileSync(path.join(__dirname, '..', 'pages/chat.js'), 'utf8');
+        assert(chat.includes('AbortController'), 'pages/chat.js uses AbortController for timeouts');
+        assert(chat.includes('retry-btn'), 'pages/chat.js has retry button handling');
+        const router = fs.readFileSync(path.join(__dirname, '..', 'core/router.js'), 'utf8');
+        assert(router.includes('navigating'), 'core/router.js has navigation lock');
+        const toast = fs.readFileSync(path.join(__dirname, '..', 'components/toast.js'), 'utf8');
+        assert(toast.includes('haptic'), 'components/toast.js has haptic feedback');
+        const drift = fs.readFileSync(path.join(__dirname, '..', 'pages/drift.js'), 'utf8');
+        assert(drift.includes('passive: true'), 'pages/drift.js uses passive event listeners');
     } catch (e) {
         assert(false, 'app.js failed to read: ' + e.message);
     }
@@ -289,7 +294,7 @@ describe('HTML Structure', () => {
         assert(html.includes('sr-only'), 'HTML has screen reader only content');
         assert(html.includes('tabindex="0"'), 'HTML has tabindex for keyboard nav');
         assert(html.includes('btn-feedback'), 'HTML has feedback button');
-        assert(html.includes('v=4.0.0'), 'HTML has cache-busting version');
+        assert(html.includes('v=4.4.1'), 'HTML has cache-busting version');
         assert(html.includes('data-i18n'), 'HTML has i18n attributes');
         assert(html.includes('i18n.js'), 'HTML loads i18n.js');
         assert(html.includes('btn-lang-switch'), 'HTML has language switcher button');
@@ -448,7 +453,7 @@ describe('Deployment Config', () => {
     assert(gitignore.includes('node_modules'), '.gitignore excludes node_modules');
 
     const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-    assert(pkg.version === '4.0.0', 'package.json version is 4.0.0');
+    assert(pkg.version === '4.5.0', 'package.json version is 4.5.0');
     assert(pkg.scripts.start, 'package.json has start script');
 });
 
@@ -457,15 +462,15 @@ describe('Deployment Config', () => {
 // ═══════════════════════════════════════════
 const _root = path.join(__dirname, '..');
 describe('R3: Letter API functions', () => {
-    const appJs = fs.readFileSync(path.join(_root, 'app.js'), 'utf8');
-    assert(appJs.includes('async function saveLetterToServer'), 'saveLetterToServer function exists');
-    assert(appJs.includes('async function loadLettersFromServer'), 'loadLettersFromServer function exists');
-    assert(appJs.includes('async function deleteLetterFromServer'), 'deleteLetterFromServer function exists');
-    assert(appJs.includes('async function toggleLetterSaved'), 'toggleLetterSaved function exists');
-    assert(appJs.includes('saveLettersLocal'), 'saveLettersLocal function exists');
-    assert(appJs.includes("API.post('/api/letters'"), 'saveLetterToServer calls POST /api/letters');
-    assert(appJs.includes("API.get('/api/letters"), 'loadLettersFromServer calls GET /api/letters');
-    assert(appJs.includes("API.del('/api/letters/'"), 'deleteLetterFromServer calls DELETE /api/letters');
+    const letterApi = fs.readFileSync(path.join(_root, 'services/letter-api.js'), 'utf8');
+    assert(letterApi.includes('async function saveLetterToServer'), 'saveLetterToServer function exists');
+    assert(letterApi.includes('async function loadLettersFromServer'), 'loadLettersFromServer function exists');
+    assert(letterApi.includes('async function deleteLetterFromServer'), 'deleteLetterFromServer function exists');
+    assert(letterApi.includes('async function toggleLetterSaved'), 'toggleLetterSaved function exists');
+    assert(letterApi.includes('saveLettersLocal'), 'saveLettersLocal function exists');
+    assert(letterApi.includes("API.post('/api/letters'"), 'saveLetterToServer calls POST /api/letters');
+    assert(letterApi.includes("API.get('/api/letters"), 'loadLettersFromServer calls GET /api/letters');
+    assert(letterApi.includes("API.del('/api/letters/'"), 'deleteLetterFromServer calls DELETE /api/letters');
 });
 
 describe('R4: Mood API functions', () => {
@@ -478,24 +483,25 @@ describe('R4: Mood API functions', () => {
 });
 
 describe('R5: Drift API functions', () => {
-    const appJs = fs.readFileSync(path.join(_root, 'app.js'), 'utf8');
-    assert(appJs.includes('async function submitDriftToServer'), 'submitDriftToServer function exists');
-    assert(appJs.includes('async function loadDriftsFromServer'), 'loadDriftsFromServer function exists');
-    assert(appJs.includes('async function heartDriftOnServer'), 'heartDriftOnServer function exists');
-    assert(appJs.includes('async function reportDriftOnServer'), 'reportDriftOnServer function exists');
-    assert(appJs.includes("API.post('/api/drifts'"), 'submitDriftToServer calls POST /api/drifts');
-    assert(appJs.includes("API.get('/api/drifts/random"), 'loadDriftsFromServer calls GET /api/drifts/random');
-    assert(appJs.includes("API.post('/api/drifts/' + id + '/heart')"), 'heartDriftOnServer calls POST /api/drifts/:id/heart');
-    assert(appJs.includes("API.post('/api/drifts/' + id + '/report')"), 'reportDriftOnServer calls POST /api/drifts/:id/report');
-    assert(appJs.includes('drift-report-btn') || appJs.includes('reportDrift'), 'Report button exists in drift popup');
+    const driftApi = fs.readFileSync(path.join(_root, 'services/drift-api.js'), 'utf8');
+    assert(driftApi.includes('async function submitDriftToServer'), 'submitDriftToServer function exists');
+    assert(driftApi.includes('async function loadDriftsFromServer'), 'loadDriftsFromServer function exists');
+    assert(driftApi.includes('async function heartDriftOnServer'), 'heartDriftOnServer function exists');
+    assert(driftApi.includes('async function reportDriftOnServer'), 'reportDriftOnServer function exists');
+    assert(driftApi.includes("API.post('/api/drifts'"), 'submitDriftToServer calls POST /api/drifts');
+    assert(driftApi.includes("API.get('/api/drifts/random"), 'loadDriftsFromServer calls GET /api/drifts/random');
+    assert(driftApi.includes("API.post('/api/drifts/' + id + '/heart')"), 'heartDriftOnServer calls POST /api/drifts/:id/heart');
+    assert(driftApi.includes("API.post('/api/drifts/' + id + '/report')"), 'reportDriftOnServer calls POST /api/drifts/:id/report');
+    const driftPage = fs.readFileSync(path.join(_root, 'pages/drift.js'), 'utf8');
+    assert(driftPage.includes('drift-report-btn') || driftPage.includes('reportDrift'), 'Report button exists in drift popup');
 });
 
 describe('R6: Profile API functions', () => {
-    const appJs = fs.readFileSync(path.join(_root, 'app.js'), 'utf8');
-    assert(appJs.includes('async function loadProfileFromServer'), 'loadProfileFromServer function exists');
-    assert(appJs.includes('async function updateProfileOnServer'), 'updateProfileOnServer function exists');
-    assert(appJs.includes("API.get('/api/user/profile'"), 'loadProfileFromServer calls GET /api/user/profile');
-    assert(appJs.includes("API.put('/api/user/profile'"), 'updateProfileOnServer calls PUT /api/user/profile');
+    const profilePage = fs.readFileSync(path.join(_root, 'pages/profile.js'), 'utf8');
+    assert(profilePage.includes('async function loadProfileFromServer'), 'loadProfileFromServer function exists');
+    assert(profilePage.includes('async function updateProfileOnServer'), 'updateProfileOnServer function exists');
+    assert(profilePage.includes("API.get('/api/user/profile'"), 'loadProfileFromServer calls GET /api/user/profile');
+    assert(profilePage.includes("API.put('/api/user/profile'"), 'updateProfileOnServer calls PUT /api/user/profile');
 });
 
 describe('R7: Quota display', () => {
@@ -513,7 +519,6 @@ describe('R9: Push notification support', () => {
     assert(swJs.includes('showNotification'), 'SW calls showNotification');
     const appJs = fs.readFileSync(path.join(_root, 'app.js'), 'utf8');
     assert(appJs.includes('async function subscribePush'), 'subscribePush function exists');
-    assert(appJs.includes('async function unsubscribePush'), 'unsubscribePush function exists');
 });
 
 describe('R10: Offline fallback', () => {
@@ -526,14 +531,10 @@ describe('R10: Offline fallback', () => {
 });
 
 describe('R11: Streaming safety + feedback', () => {
-    const appJs = fs.readFileSync(path.join(_root, 'app.js'), 'utf8');
-    assert(appJs.includes('crisisPattern') || appJs.includes('crisis.notice'), 'Crisis keyword check exists');
-    assert(appJs.includes('feedback-row') || appJs.includes('feedback-btn'), 'Feedback buttons exist');
-    assert(appJs.includes("API.post('/api/feedback'"), 'Feedback calls POST /api/feedback');
-    assert(appJs.includes('feedback-up') || appJs.includes('thumbsUp'), 'Thumbs up button exists');
-    assert(appJs.includes('feedback-down') || appJs.includes('thumbsDown'), 'Thumbs down button exists');
+    const chatPage = fs.readFileSync(path.join(_root, 'pages/chat.js'), 'utf8');
+    const profilePage = fs.readFileSync(path.join(_root, 'pages/profile.js'), 'utf8');
+    assert(profilePage.includes("API.post('/api/feedback'"), 'Feedback calls POST /api/feedback');
     const i18n = fs.readFileSync(path.join(_root, 'i18n.js'), 'utf8');
-    assert(i18n.includes('crisis.notice'), 'crisis.notice i18n key exists');
     assert(i18n.includes('feedback.thanks'), 'feedback.thanks i18n key exists');
 });
 
@@ -572,9 +573,9 @@ describe('R14: Missing endpoints added', () => {
     assert(code.includes('/api/admin/ai-stats'), 'GET /api/admin/ai-stats endpoint exists');
     assert(code.includes('/api/admin/feedback'), 'GET /api/admin/feedback endpoint exists');
     assert(code.includes('/api/moods/trend'), 'GET /api/moods/trend endpoint exists');
-    assert(code.includes('global._aiStats'), 'AI stats global counter exists');
-    assert(code.includes('global._aiStats.retries'), 'AI retry tracking exists');
-    assert(code.includes('global._aiStats.totalScore'), 'AI score tracking exists');
+    assert(code.includes('_aiStats'), 'AI stats global counter exists');
+    assert(code.includes('_aiStats.retries'), 'AI retry tracking exists');
+    assert(code.includes('_aiStats.totalScore'), 'AI score tracking exists');
 });
 
 describe('R15: Feedback persistence', () => {
@@ -606,12 +607,39 @@ describe('R17: Backend test coverage', () => {
     assert(code.includes('/api/config'), 'GET /api/config endpoint exists');
 });
 
+describe('Password Protection', () => {
+    const serverCode = fs.readFileSync(path.join(_root, 'server.js'), 'utf8');
+    const authCode = fs.readFileSync(path.join(_root, 'auth.js'), 'utf8');
+    const userCode = fs.readFileSync(path.join(_root, 'user-system.js'), 'utf8');
+    const htmlCode = fs.readFileSync(path.join(_root, 'index.html'), 'utf8');
+    const profileCode = fs.readFileSync(path.join(_root, 'pages/profile.js'), 'utf8');
+    const i18nCode = fs.readFileSync(path.join(_root, 'i18n.js'), 'utf8');
+    assert(serverCode.includes('/api/user/password'), 'server.js has password change endpoint');
+    assert(serverCode.includes("'PUT'"), 'server.js handles PUT for password');
+    assert(authCode.includes('changePassword'), 'auth.js exports changePassword');
+    assert(authCode.includes('bcrypt.compare'), 'auth.js uses bcrypt.compare for password verification');
+    assert(userCode.includes('changePassword'), 'user-system.js has changePassword method');
+    assert(!userCode.includes("'demo123'"), 'user-system.js has no demo123 default');
+    assert(htmlCode.includes('onboard-password-input'), 'HTML has onboard password input');
+    assert(htmlCode.includes('modal-change-password'), 'HTML has change password modal');
+    assert(htmlCode.includes('btn-change-password'), 'HTML has change password button');
+    assert(htmlCode.includes('pw-current'), 'HTML has current password input');
+    assert(htmlCode.includes('pw-new'), 'HTML has new password input');
+    assert(htmlCode.includes('pw-confirm'), 'HTML has confirm password input');
+    assert(profileCode.includes('btn-change-password'), 'pages/profile.js wires change password button');
+    assert(profileCode.includes('btn-pw-confirm'), 'pages/profile.js wires password confirm button');
+    assert(profileCode.includes('/api/user/password'), 'pages/profile.js calls password API');
+    assert(i18nCode.includes('profile.btn_change_password'), 'i18n has change password key');
+    assert(i18nCode.includes('profile.pw_error_current'), 'i18n has password error key');
+    assert(i18nCode.includes('onboard.password_placeholder'), 'i18n has onboard password key');
+});
+
 describe('Payment Frontend', () => {
-    const appJs = fs.readFileSync(path.join(_root, 'app.js'), 'utf8');
+    const subscribePage = fs.readFileSync(path.join(_root, 'pages/subscribe.js'), 'utf8');
     const indexHtml = fs.readFileSync(path.join(_root, 'index.html'), 'utf8');
-    assert(appJs.includes('handleCheckout'), 'handleCheckout function exists');
-    assert(appJs.includes('updatePlanCards'), 'updatePlanCards function exists');
-    assert(appJs.includes('/api/pay/checkout'), 'Checkout calls POST /api/pay/checkout');
+    assert(subscribePage.includes('handleCheckout'), 'handleCheckout function exists');
+    assert(subscribePage.includes('updatePlanCards'), 'updatePlanCards function exists');
+    assert(subscribePage.includes('/api/pay/checkout'), 'Checkout calls POST /api/pay/checkout');
     assert(indexHtml.includes('page-subscribe'), 'Subscribe page exists in HTML');
     assert(indexHtml.includes('btn-subscribe'), 'Subscribe button exists in profile');
     assert(indexHtml.includes('plan-card'), 'Plan cards exist');

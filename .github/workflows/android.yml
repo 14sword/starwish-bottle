@@ -32,13 +32,8 @@ jobs:
       - name: Install Capacitor
         run: npm install @capacitor/core @capacitor/cli @capacitor/android
 
-      - name: Prepare web assets
-        run: |
-          rm -rf www
-          mkdir -p www
-          cp index.html styles.css app.js api.js audio-engine.js \
-             user-system.js mood-tracker.js i18n.js sw.js manifest.json www/
-          cp icon.svg www/ 2>/dev/null || true
+      - name: Build web assets
+        run: npm run build
 
       - name: Add Android platform
         run: npx cap add android || echo "Platform already exists"

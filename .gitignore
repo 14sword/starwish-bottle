@@ -6,3 +6,25 @@ dist/
 build/
 *.log
 .DS_Store
+Thumbs.db
+*.tmp
+
+# IDE
+.trae/
+.vscode/
+.idea/
+
+# Coverage
+coverage/
+
+# Test data
+data/memory-db.json
+
+# Internal dev docs
+expert-sprint/
+install_all_skills.sh
+test-checkout-bug.js
+
+# Capacitor generated
+android/
+ios/

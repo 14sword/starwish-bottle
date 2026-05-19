@@ -46,6 +46,18 @@ async function login(nickname, password) {
     return { user: sanitizeUser(user), ...tokens };
 }
 
+async function changePassword(userId, currentPassword, newPassword) {
+    const { ObjectId } = require('./db');
+    const users = getCollection('users');
+    const user = await users.findOne({ _id: new ObjectId(userId) });
+    if (!user) return { error: 'user_not_found' };
+    const valid = await bcrypt.compare(currentPassword, user.password);
+    if (!valid) return { error: 'invalid_password' };
+    const hash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+    await users.updateOne({ _id: user._id }, { $set: { password: hash } });
+    return { ok: true };
+}
+
 function generateTokens(user) {
     const payload = { sub: user._id.toString(), nickname: user.nickname };
     const accessToken = jwt.sign(payload, config.jwtSecret, { expiresIn: config.jwtAccessTtl });
@@ -64,11 +76,11 @@ function verifyToken(token) {
 async function refreshAccessToken(refreshToken) {
     const payload = verifyToken(refreshToken);
     if (!payload || payload.type !== 'refresh') return null;
-    // Verify user still exists
     try {
-        const { ObjectId } = require('mongodb');
+        const db = require('./db');
+        const ObjectId = db.ObjectId;
         const users = getCollection('users');
-        const user = await users.findOne({ _id: ObjectId.createFromHexString(payload.sub) });
+        const user = await users.findOne({ _id: new ObjectId(payload.sub) });
         if (!user) return null;
     } catch (e) {
         return null;
@@ -78,7 +90,12 @@ async function refreshAccessToken(refreshToken) {
         config.jwtSecret,
         { expiresIn: config.jwtAccessTtl }
     );
-    return { accessToken: newAccessToken };
+    const newRefreshToken = jwt.sign(
+        { sub: payload.sub, nickname: payload.nickname, type: 'refresh' },
+        config.jwtSecret,
+        { expiresIn: config.jwtRefreshTtl }
+    );
+    return { accessToken: newAccessToken, refreshToken: newRefreshToken };
 }
 
 // Express/Connect-style middleware
@@ -120,4 +137,4 @@ function sanitizeUser(user) {
     };
 }
 
-module.exports = { signup, login, generateTokens, verifyToken, refreshAccessToken, authMiddleware, sanitizeUser };
+module.exports = { signup, login, changePassword, generateTokens, verifyToken, refreshAccessToken, authMiddleware, sanitizeUser };

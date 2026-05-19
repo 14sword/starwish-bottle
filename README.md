@@ -14,7 +14,7 @@
 
 <br>
 
-**[在线体验](http://localhost:3000)** · **[报告 Bug](https://github.com/xieqing/starwish-bottle/issues)** · **[参与贡献](#-贡献指南)**
+**[报告 Bug](https://github.com/14sword/star-wish-bottle/issues)** · **[参与贡献](CONTRIBUTING.md)**
 
 </div>
 
@@ -85,8 +85,8 @@
 ### 安装依赖
 
 ```bash
-git clone https://github.com/14sword/starwish-bottle.git
-cd starwish-bottle
+git clone https://github.com/14sword/star-wish-bottle.git
+cd star-wish-bottle
 npm install
 ```
 
@@ -134,6 +134,60 @@ docker compose up -d
 1. 进入「心情」页面
 2. 选择今日情绪，记录下来
 3. 查看月度热力图和连续记录天数
+
+---
+
+## 📁 项目结构
+
+```text
+star-wish-bottle/
+├── server.js              # 主入口：HTTP 服务器 + API 路由
+├── config.js              # 配置中心（环境变量 + 常量）
+├── api.js                 # 前端 API 客户端（fetch 封装 + Token 管理）
+├── app.js                 # 前端应用主逻辑（路由 + 页面切换）
+├── auth.js                # 后端认证模块（JWT + bcrypt）
+├── safety.js              # 内容安全模块（输入过滤 + 输出审核）
+├── ai-quality.js          # AI 回复质量评分
+├── quotas.js              # 配额管理（免费/Plus 限额）
+├── payment.js             # Stripe 支付集成
+├── notifications.js       # Web Push 通知
+├── db.js / db-memory.js   # 数据库模块（MongoDB / 内存降级）
+├── i18n.js                # 6 语言国际化（120+ 翻译键）
+├── audio-engine.js        # Web Audio 音效引擎
+├── mood-tracker.js        # 心情追踪日历
+├── user-system.js         # 用户系统前端模块
+├── sw.js                  # Service Worker（PWA 离线缓存）
+├── styles.css             # 全局样式（纯 CSS 深海特效）
+├── index.html / admin.html
+├── components/            # UI 组件
+│   ├── modal.js           #   模态框
+│   ├── particles.js       #   粒子特效
+│   └── toast.js           #   Toast 提示
+├── core/                  # 核心模块
+│   ├── router.js          #   SPA 路由
+│   ├── state.js           #   全局状态管理
+│   └── utils.js           #   工具函数
+├── pages/                 # 页面模块
+│   ├── home.js            #   首页
+│   ├── login.js           #   登录/注册
+│   ├── letterbox.js       #   信箱（写信 + AI 回信）
+│   ├── chat.js            #   多轮对话
+│   ├── drift.js           #   漂流瓶海洋
+│   ├── mood.js            #   心情追踪
+│   ├── profile.js         #   个人中心
+│   └── subscribe.js       #   会员订阅
+├── services/              # 业务服务
+│   ├── drift-api.js       #   漂流瓶 API
+│   └── letter-api.js      #   信件 API
+├── scripts/               # 工具脚本
+├── tests/                 # 测试（262 tests）
+├── data/                  # 数据文件（已 gitignore，仅保留 example）
+├── .github/workflows/     # CI/CD（GitHub Actions）
+├── Dockerfile             # Docker 镜像
+├── docker-compose.yml     # Docker 编排
+├── nginx.conf             # Nginx 反向代理
+└── ecosystem.config.js    # PM2 进程管理
+```
 
 ---
 
@@ -196,11 +250,7 @@ Service Worker stale-while-revalidate 缓存策略，断网时所有功能正常
 
 欢迎提出 Issue 和 Pull Request！
 
-1. Fork 本仓库
-2. 创建特性分支 (`git checkout -b feature/amazing-feature`)
-3. 提交更改 (`git commit -m 'Add amazing feature'`)
-4. 推送到分支 (`git push origin feature/amazing-feature`)
-5. 创建 Pull Request
+详细贡献流程和 Commit Message 规范请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ---
 

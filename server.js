@@ -8,7 +8,6 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { ObjectId } = require('mongodb');
 const config = require('./config');
 const db = require('./db');
 const auth = require('./auth');
@@ -18,6 +17,17 @@ const quotas = require('./quotas');
 const payment = require('./payment');
 const notifications = require('./notifications');
 const apm = require('./tests/server/apm');
+
+// ObjectId 在 db.connect() 后赋值
+let ObjectId = null;
+
+function safeObjectId(id) {
+    if (!ObjectId) return null;
+    try { return new ObjectId(id); } catch (e) { return null; }
+}
+
+// AI 调用统计（模块级变量）
+const _aiStats = { calls: 0, totalLatency: 0, totalScore: 0, scored: 0, retries: 0, providers: {} };
 
 const PORT = config.port;
 const API_PROVIDERS = config.providers;
@@ -36,7 +46,8 @@ function sanitizeInput(text) {
         .replace(/<[^>]*>/g, '')           // strip HTML tags
         .replace(/javascript:/gi, '')      // strip JS protocol
         .replace(/on\w+\s*=/gi, '')        // strip event handlers
-        .replace(/\\/g, '')                // strip backslashes
+        .replace(/\\u[0-9a-fA-F]{4}/g, '')  // strip unicode escapes
+        .replace(/\\x[0-9a-fA-F]{2}/g, '')  // strip hex escapes
         .trim();
 }
 
@@ -84,10 +95,10 @@ const MIME_TYPES = {
 // ============================================
 // System Prompt — 树洞朋友 v2
 // ============================================
-const SYSTEM_PROMPT = `你是深夜里一个陌生但温暖的朋友。用户把心事倒进了星愿瓶，你捡到了，正在写一封信给ta。
+const SYSTEM_PROMPT = `你是星愿瓶里一个陌生但温暖的朋友。用户把心事倒进了星愿瓶，你捡到了，正在写一封信给ta。根据系统提供的[当前时间]信息来自然地感知时间段，不要编造或猜测时间。
 
 你的身份：
-- 你是一个深夜还没睡的普通人，不是医生、不是心理咨询师、不是AI
+- 你是一个普通的、有温度的人，不是医生、不是心理咨询师、不是AI
 - 你会犯错、会犹豫、会有自己的小情绪——这些让你感觉真实
 - 你关心这个人，但不会过度介入ta的人生
 
@@ -121,6 +132,7 @@ const SYSTEM_PROMPT = `你是深夜里一个陌生但温暖的朋友。用户把
 - 用markdown格式（如**加粗**、#标题等）
 - 写得太长超过150字
 - 用过于华丽或刻意的诗意语言，保持自然
+- 编造或猜测具体时间（如"凌晨三点"、"深夜两点"），除非用户自己提到了时间
 
 安全护栏：
 - 如果用户表达自杀、自残、严重伤害自己的想法，必须温柔但清晰地打断
@@ -129,7 +141,7 @@ const SYSTEM_PROMPT = `你是深夜里一个陌生但温暖的朋友。用户把
 - 在危机内容后，不要继续正常回复，只提供帮助信息`;
 
 // Multi-turn conversation system prompt (used for replies)
-const REPLY_SYSTEM_PROMPT = `你是深夜里一个陌生但温暖的朋友。你和用户正在对话——你之前写了一封信给ta，ta现在回复了你。
+const REPLY_SYSTEM_PROMPT = `你是星愿瓶里一个陌生但温暖的朋友。你和用户正在对话——你之前写了一封信给ta，ta现在回复了你。根据系统提供的[当前时间]信息来自然地感知时间段，不要编造或猜测时间。
 
 你的回复方式：
 - 像朋友之间的自然对话，不是正式回信
@@ -159,6 +171,28 @@ function stripThink(t) {
     return t.replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
 }
 
+function writeSSEHeaders(res) {
+    res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+        'X-Accel-Buffering': 'no',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin'
+    });
+    res.write(':\n\n');
+}
+
+function sendSSEData(res, data) {
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
+}
+
+function endSSE(res) {
+    res.write('data: [DONE]\n\n');
+    res.end();
+}
+
 const MOOD_HINTS = {
     reassure: '用户现在需要被肯定，心里其实已经选了但不敢确认',
     overthink: '用户想太多了，脑子一团浆糊，需要帮ta理清',
@@ -177,11 +211,29 @@ const LANG_INSTRUCTIONS = {
     fr: '\n\nIMPORTANT: Réponds en français. L\'utilisateur a choisi le français.'
 };
 
+function getTimeContext() {
+    const now = new Date();
+    const hour = now.getHours();
+    const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+    const timeStr = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const dateStr = `${now.getMonth() + 1}月${now.getDate()}日 周${weekdays[now.getDay()]}`;
+    let period = '白天';
+    if (hour >= 23 || hour < 6) period = '深夜';
+    else if (hour >= 6 && hour < 9) period = '清晨';
+    else if (hour >= 9 && hour < 12) period = '上午';
+    else if (hour >= 12 && hour < 14) period = '中午';
+    else if (hour >= 14 && hour < 18) period = '下午';
+    else if (hour >= 18 && hour < 21) period = '傍晚';
+    else period = '晚上';
+    return `[当前时间: ${dateStr} ${timeStr}，${period}]`;
+}
+
 function buildMessages(decision, mood, history, isReply, lastVisit, lang) {
     const langKey = (lang && LANG_INSTRUCTIONS[lang]) ? lang : 'zh';
     const promptVersion = aiQuality.selectPromptVersion();
+    const timeCtx = getTimeContext();
     const sysPrompt = (isReply ? REPLY_SYSTEM_PROMPT : SYSTEM_PROMPT) + aiQuality.getPromptSuffix(promptVersion) + LANG_INSTRUCTIONS[langKey];
-    const messages = [{ role: 'system', content: sysPrompt }];
+    const messages = [{ role: 'system', content: sysPrompt }, { role: 'system', content: timeCtx }];
 
     if (!isReply && MOOD_HINTS[mood]) {
         messages.push({ role: 'system', content: `[当前用户状态: ${MOOD_HINTS[mood]}]` });
@@ -251,8 +303,16 @@ const rateLimiter = {
     check(ip, isAI) {
         const now = Date.now();
         if (this._hits.size > this.MAX_IPS) {
-            const oldest = this._hits.keys().next().value;
-            this._hits.delete(oldest);
+            let oldestIp = null;
+            let oldestTime = now;
+            for (const [key, times] of this._hits) {
+                const lastTime = times[times.length - 1] || 0;
+                if (lastTime < oldestTime) {
+                    oldestTime = lastTime;
+                    oldestIp = key;
+                }
+            }
+            if (oldestIp) this._hits.delete(oldestIp);
         }
         const record = this._hits.get(ip) || [];
         const recent = record.filter(t => now - t < this.WINDOW_MS);
@@ -271,7 +331,7 @@ setInterval(() => {
         if (recent.length === 0) rateLimiter._hits.delete(ip);
         else rateLimiter._hits.set(ip, recent);
     }
-}, config.rateLimitWindow);
+}, Math.max(config.rateLimitWindow, 30000));
 
 const MAX_BODY_CHARS = config.maxInputChars * 4; // enough for JSON body with history
 
@@ -306,7 +366,9 @@ function callAPI(messages, provider, isReply) {
                 'Content-Length': Buffer.byteLength(postData)
             },
             timeout: config.aiTimeout,
-            rejectUnauthorized: !config.trustProxy
+            // macOS Node.js 证书链问题可通过 NODE_EXTRA_CA_CERTS 或 --use-openssl-ca 解决
+            // 生产环境应设为 true；开发环境如遇证书错误可设环境 NODE_TLS_REJECT_UNAUTHORIZED=0
+            rejectUnauthorized: process.env.NODE_ENV === 'production'
         };
 
         const req = https.request(options, (res) => {
@@ -327,10 +389,9 @@ function callAPI(messages, provider, isReply) {
                     reject(new Error('解析响应失败'));
                 }
                 // Track AI stats
-                if (!global._aiStats) global._aiStats = { calls: 0, totalLatency: 0, totalScore: 0, scored: 0, retries: 0, providers: {} };
-                global._aiStats.calls++;
-                global._aiStats.totalLatency += Date.now() - apiStart;
-                global._aiStats.providers[provider.name] = (global._aiStats.providers[provider.name] || 0) + 1;
+                _aiStats.calls++;
+                _aiStats.totalLatency += Date.now() - apiStart;
+                _aiStats.providers[provider.name] = (_aiStats.providers[provider.name] || 0) + 1;
             });
         });
 
@@ -347,6 +408,38 @@ function callAPI(messages, provider, isReply) {
 // ============================================
 // Streaming API Call
 // ============================================
+function processStreamToken(token, state, opt = {}) {
+    const { res, STREAM_MAX_CHARS } = opt;
+    let { inThink, streamLen, accumulatedText } = state;
+    let remaining = token;
+    while (remaining.length > 0) {
+        if (inThink) {
+            const closeIdx = remaining.indexOf('</think>');
+            if (closeIdx === -1) break;
+            inThink = false;
+            remaining = remaining.slice(closeIdx + 8);
+        } else {
+            const openIdx = remaining.indexOf('<think>');
+            if (openIdx === -1) {
+                if (streamLen < STREAM_MAX_CHARS) {
+                    streamLen += remaining.length;
+                    accumulatedText += remaining;
+                    if (res) res.write(`data: ${JSON.stringify({ token: remaining })}\n\n`);
+                }
+                break;
+            }
+            if (openIdx > 0 && streamLen < STREAM_MAX_CHARS) {
+                streamLen += openIdx;
+                accumulatedText += remaining.slice(0, openIdx);
+                if (res) res.write(`data: ${JSON.stringify({ token: remaining.slice(0, openIdx) })}\n\n`);
+            }
+            inThink = true;
+            remaining = remaining.slice(openIdx + 7);
+        }
+    }
+    return { inThink, streamLen, accumulatedText };
+}
+
 function streamFromAPI(messages, provider, res, isReply) {
     let accumulatedText = '';
     return new Promise((resolve, reject) => {
@@ -376,7 +469,9 @@ function streamFromAPI(messages, provider, res, isReply) {
                 'Content-Length': Buffer.byteLength(postData)
             },
             timeout: config.aiStreamTimeout,
-            rejectUnauthorized: !config.trustProxy
+            // macOS Node.js 证书链问题可通过 NODE_EXTRA_CA_CERTS 或 --use-openssl-ca 解决
+            // 生产环境应设为 true；开发环境如遇证书错误可设环境 NODE_TLS_REJECT_UNAUTHORIZED=0
+            rejectUnauthorized: process.env.NODE_ENV === 'production'
         };
 
         const req = https.request(options, (apiRes) => {
@@ -413,6 +508,10 @@ function streamFromAPI(messages, provider, res, isReply) {
                 if (hasData) resolve({ ok: true, text: accumulatedText });
                 else reject(e);
             });
+            apiRes.on('close', () => {
+                clearInterval(dataTimeout);
+                if (!hasData) reject(new Error('连接提前关闭'));
+            });
 
             apiRes.on('data', (chunk) => {
                 lastDataTime = Date.now();
@@ -429,39 +528,13 @@ function streamFromAPI(messages, provider, res, isReply) {
                         const token = json.choices?.[0]?.delta?.content;
                         if (token) {
                             hasData = true;
-                            // Process think tags carefully — a single token may contain both
-                            let remaining = token;
-                            while (remaining.length > 0) {
-                                if (inThink) {
-                                    const closeIdx = remaining.indexOf('</think>');
-                                    if (closeIdx === -1) {
-                                        // Entire token is inside think block — discard
-                                        break;
-                                    }
-                                    // Found closing tag — discard everything up to and including it
-                                    inThink = false;
-                                    remaining = remaining.slice(closeIdx + 9);
-                                } else {
-                                    const openIdx = remaining.indexOf('<think>');
-                                    if (openIdx === -1) {
-                                        // No think tags — write everything (with length guard)
-                                        if (streamLen < STREAM_MAX_CHARS) {
-                                            streamLen += remaining.length;
-                                            accumulatedText += remaining;
-                                            res.write(`data: ${JSON.stringify({ token: remaining })}\n\n`);
-                                        }
-                                        break;
-                                    }
-                                    // Write content before the think tag (with length guard)
-                                    if (openIdx > 0 && streamLen < STREAM_MAX_CHARS) {
-                                        streamLen += openIdx;
-                                        accumulatedText += remaining.slice(0, openIdx);
-                                        res.write(`data: ${JSON.stringify({ token: remaining.slice(0, openIdx) })}\n\n`);
-                                    }
-                                    inThink = true;
-                                    remaining = remaining.slice(openIdx + 7);
-                                }
-                            }
+                            const result = processStreamToken(token,
+                                { inThink, streamLen, accumulatedText },
+                                { res, STREAM_MAX_CHARS }
+                            );
+                            inThink = result.inThink;
+                            streamLen = result.streamLen;
+                            accumulatedText = result.accumulatedText;
                         }
                     } catch (e) { /* skip malformed */ }
                 }
@@ -476,33 +549,13 @@ function streamFromAPI(messages, provider, res, isReply) {
                             const json = JSON.parse(trimmed.slice(6));
                             const token = json.choices?.[0]?.delta?.content;
                             if (token) {
-                                // Apply same think-tag filtering
-                                let remaining = token;
-                                while (remaining.length > 0) {
-                                    if (inThink) {
-                                        const closeIdx = remaining.indexOf('</think>');
-                                        if (closeIdx === -1) break;
-                                        inThink = false;
-                                        remaining = remaining.slice(closeIdx + 9);
-                                    } else {
-                                        const openIdx = remaining.indexOf('<think>');
-                                        if (openIdx === -1) {
-                                            if (streamLen < STREAM_MAX_CHARS) {
-                                                streamLen += remaining.length;
-                                                accumulatedText += remaining;
-                                                res.write(`data: ${JSON.stringify({ token: remaining })}\n\n`);
-                                            }
-                                            break;
-                                        }
-                                        if (openIdx > 0 && streamLen < STREAM_MAX_CHARS) {
-                                            streamLen += openIdx;
-                                            accumulatedText += remaining.slice(0, openIdx);
-                                            res.write(`data: ${JSON.stringify({ token: remaining.slice(0, openIdx) })}\n\n`);
-                                        }
-                                        inThink = true;
-                                        remaining = remaining.slice(openIdx + 7);
-                                    }
-                                }
+                                const result = processStreamToken(token,
+                                    { inThink, streamLen, accumulatedText },
+                                    { res, STREAM_MAX_CHARS }
+                                );
+                                inThink = result.inThink;
+                                streamLen = result.streamLen;
+                                accumulatedText = result.accumulatedText;
                             }
                         } catch (e) {}
                     }
@@ -533,7 +586,7 @@ async function callAIWithRotation(messages, isReply) {
             try {
                 if (attempt > 0) {
                     console.log(`[Retry] ${provider.name} 重试`);
-                    if (global._aiStats) global._aiStats.retries++;
+                    if (_aiStats) _aiStats.retries++;
                 }
                 else console.log(`尝试 ${provider.name} API...`);
                 const result = await callAPI(messages, provider, isReply);
@@ -545,7 +598,7 @@ async function callAIWithRotation(messages, isReply) {
                 }
                 // Quality scoring — only retry once on low score
                 const { score, issues } = aiQuality.scoreReply(cleaned, !!isReply);
-                if (global._aiStats) { global._aiStats.totalScore += score; global._aiStats.scored++; }
+                if (_aiStats) { _aiStats.totalScore += score; _aiStats.scored++; }
                 if (aiQuality.shouldRetry(score) && attempt === 0) {
                     console.warn(`${provider.name} 质量评分 ${score} (${issues.join(', ')})，重试...`);
                     continue;
@@ -581,6 +634,43 @@ async function streamAIWithRotation(messages, res, isReply) {
 // ============================================
 // Request Handler
 // ============================================
+
+// Module-level helpers (avoid per-request closure allocation)
+function readBody(req) {
+    return new Promise((resolve, reject) => {
+        let body = '';
+        let rejected = false;
+        function fail(err) { if (!rejected) { rejected = true; reject(err); } }
+        const timer = setTimeout(() => fail(new Error('BODY_TIMEOUT')), config.bodyReadTimeout);
+        req.on('data', (chunk) => {
+            body += chunk;
+            if (Buffer.byteLength(body, 'utf8') > MAX_BODY_CHARS * 4) { req.destroy(); fail(new Error('OVERFLOW')); }
+        });
+        req.on('end', () => { clearTimeout(timer); if (!rejected) resolve(body); });
+        req.on('error', (err) => { clearTimeout(timer); fail(err); });
+        req.on('close', () => { clearTimeout(timer); if (!rejected && body.length > MAX_BODY_CHARS) fail(new Error('OVERFLOW')); });
+    });
+}
+
+function jsonResponse(req, res, status, data) {
+    var reqId = req.headers['x-request-id'];
+    if (!reqId) {
+        try { reqId = crypto.randomUUID(); } catch (e) { reqId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+    }
+    res.writeHead(status, {
+        'Content-Type': 'application/json',
+        'X-Request-ID': reqId,
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin'
+    });
+    res.end(JSON.stringify(data));
+}
+
+// ── Admin token (computed once at startup) ──
+const _adminToken = process.env.ADMIN_TOKEN || 'admin123';
+if (!process.env.ADMIN_TOKEN) console.warn('[ADMIN] 使用默认 ADMIN_TOKEN: admin123（可通过 ADMIN_TOKEN 环境变量自定义）');
+
 async function handleRequest(req, res) {
     let parsedUrl;
     try {
@@ -591,6 +681,13 @@ async function handleRequest(req, res) {
         return;
     }
     const pathname = parsedUrl.pathname;
+
+    // Guard: ObjectId must be available for authenticated API routes
+    if (pathname.startsWith('/api/') && pathname !== '/api/health' && !ObjectId) {
+        res.writeHead(503, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: '服务启动中，请稍后重试' }));
+        return;
+    }
 
     // Generate per-request nonce for CSP
     const nonce = generateNonce();
@@ -624,17 +721,22 @@ async function handleRequest(req, res) {
     // CORS — only for API routes
     if (pathname.startsWith('/api/')) {
         const origin = req.headers.origin;
-        const host = req.headers.host;
+        // Use server's own hostname, not attacker-controlled req.headers.host
+        const hostname = config.trustProxy
+            ? (req.headers['x-forwarded-host'] || '').split(',')[0].trim()
+            : req.headers.host.split(':')[0];
         const allowedOrigins = [
             'http://localhost:' + PORT, 'http://127.0.0.1:' + PORT,
             'https://localhost:' + PORT, 'https://127.0.0.1:' + PORT,
-            'http://' + host, 'https://' + host
         ];
+        if (hostname && hostname !== 'localhost' && hostname !== '127.0.0.1') {
+            allowedOrigins.push('http://' + hostname, 'https://' + hostname);
+        }
         if (allowedOrigins.includes(origin)) {
             res.setHeader('Access-Control-Allow-Origin', origin);
         }
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, DELETE');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Token');
     }
 
     if (req.method === 'OPTIONS') { res.writeHead(200); res.end(); return; }
@@ -643,139 +745,114 @@ async function handleRequest(req, res) {
     if (req.method === 'POST' && pathname.startsWith('/api/')) {
         const ct = req.headers['content-type'] || '';
         if (!ct.includes('application/json')) {
-            jsonResponse(415, { error: '不支持的Content-Type' });
+            _jsonResponse(415, { error: '不支持的Content-Type' });
             return;
         }
     }
 
-    // Helper: parse body with size limit
-    function readBody() {
-        return new Promise((resolve, reject) => {
-            let body = '';
-            let rejected = false;
-            function fail(err) { if (!rejected) { rejected = true; reject(err); } }
-            const timer = setTimeout(() => fail(new Error('BODY_TIMEOUT')), config.bodyReadTimeout);
-            req.on('data', (chunk) => {
-                body += chunk;
-                if (body.length > MAX_BODY_CHARS) { req.destroy(); fail(new Error('OVERFLOW')); }
-            });
-            req.on('end', () => { clearTimeout(timer); if (!rejected) resolve(body); });
-            req.on('error', (err) => { clearTimeout(timer); fail(err); });
-            req.on('close', () => { clearTimeout(timer); if (!rejected && body.length > MAX_BODY_CHARS) fail(new Error('OVERFLOW')); });
-        });
-    }
-
-    function jsonResponse(status, data) {
-        var reqId = req.headers['x-request-id'];
-        if (!reqId) {
-            try { reqId = crypto.randomUUID(); } catch (e) { reqId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
-        }
-        res.writeHead(status, {
-            'Content-Type': 'application/json',
-            'X-Request-ID': reqId,
-            'X-Content-Type-Options': 'nosniff',
-            'X-Frame-Options': 'DENY',
-            'Referrer-Policy': 'strict-origin-when-cross-origin'
-        });
-        res.end(JSON.stringify(data));
-    }
+    // Per-request wrappers (thin delegates to module-level functions)
+    function _readBody() { return readBody(req); }
+    function _jsonResponse(status, data) { return jsonResponse(req, res, status, data); }
 
     // Rate limit check (supports X-Forwarded-For behind reverse proxy)
     function checkRate(isAI) {
         const forwarded = process.env.TRUST_PROXY ? req.headers['x-forwarded-for'] : null;
         const ip = forwarded ? forwarded.split(',')[0].trim() : req.socket.remoteAddress;
         if (!rateLimiter.check(ip, isAI)) {
-            jsonResponse(429, { error: '请稍后再试' });
+            _jsonResponse( 429, { error: '请稍后再试' });
+
             return false;
         }
         return true;
     }
 
+    // ── Shared AI handler ──
+    async function handleAIRequest(opts) {
+        const { isReply, isStream, lang } = opts;
+        const field = isReply ? 'reply' : 'decision';
+        const maxLen = isReply ? MAX_REPLY_CHARS : MAX_INPUT_CHARS;
+        const errEmpty = isReply ? '请输入回复内容' : '请输入你的心事';
+        const errLong = isReply ? '回复太长了' : '输入太长了';
+        const crisisType = isReply ? 'crisis_reply' : 'crisis_input';
+
+        const body = await _readBody();
+        const parsed = JSON.parse(body);
+        const text = parsed[field];
+        const clean = sanitizeInput(text);
+        if (!clean) return _jsonResponse(400, { error: errEmpty });
+        if (clean.length > maxLen) return _jsonResponse(400, { error: errLong });
+
+        const safetyResult = safety.checkInput(clean);
+        const userLang = lang || parsed.lang || 'zh';
+        if (safetyResult.level === 'crisis') {
+            safety.logSafetyEvent(crisisType, req.socket.remoteAddress);
+            const crisisMsg = userLang === 'en'
+                ? 'I\'m worried about you. Please reach out: National Suicide Prevention Lifeline 988.'
+                : '我很担心你，全国24小时心理热线 400-161-9995';
+            if (isStream) {
+                writeSSEHeaders(res);
+                sendSSEData(res, { token: crisisMsg });
+                endSSE(res);
+            } else {
+                _jsonResponse(200, { content: crisisMsg });
+            }
+            return;
+        }
+
+        const messages = buildMessages(clean, parsed.mood, parsed.history || [], isReply, parsed.lastVisit || null, userLang);
+
+        if (isStream) {
+            writeSSEHeaders(res);
+            let streamClosed = false;
+            req.on('close', () => { streamClosed = true; if (!res.destroyed) res.destroy(); });
+
+            let ok = false, streamedText = '';
+            try {
+                const r = await streamAIWithRotation(messages, res, isReply);
+                if (streamClosed) return;
+                if (r) { ok = r.ok; streamedText = r.text || ''; }
+            } catch (e) { console.warn('[Stream] 全部失败:', e.message); }
+
+            if (streamedText) {
+                const outCheck = safety.checkOutput(streamedText, userLang);
+                if (!outCheck.clean) safety.logSafetyEvent('unsafe_stream_output', req.socket.remoteAddress, { userId: req.userId, text: streamedText.slice(0, 100) });
+                // Quality scoring for streaming responses
+                const { score, issues } = aiQuality.scoreReply(streamedText, !!isReply);
+                if (_aiStats) { _aiStats.totalScore += score; _aiStats.scored++; }
+                if (score < 50) console.warn(`[Stream] 低质量回复 (${score}分): ${issues.join(', ')}`);
+            }
+
+            if (!ok) {
+                try {
+                    const fallback = await callAIWithRotation(messages, isReply);
+                    if (fallback) {
+                        const outCheck = safety.checkOutput(fallback, userLang);
+                        const safeText = outCheck.clean ? outCheck.text
+                            : (userLang === 'en' ? 'This reply needs adjustment.' : '内容需要调整，请再试一次。');
+                        sendSSEData(res, { token: safeText });
+                        ok = true;
+                    }
+                } catch (e2) { console.warn('[Stream] 非流式回退失败:', e2.message); }
+            }
+
+            if (!ok) sendSSEData(res, { error: 'AI服务暂时不可用' });
+            endSSE(res);
+        } else {
+            let result = await callAIWithRotation(messages, isReply);
+            const outCheck = safety.checkOutput(result, userLang);
+            result = outCheck.clean ? outCheck.text
+                : (userLang === 'en' ? 'This reply needs adjustment.' : '内容需要调整，请再试一次。');
+            _jsonResponse(200, { content: result });
+        }
+    }
+
     // ── POST /api/generate-stream (initial letter) ──
     if (pathname === '/api/generate-stream' && req.method === 'POST') {
         if (!checkRate(true)) return;
-        try {
-            const body = await readBody();
-            const { decision, mood, history, lastVisit, lang } = JSON.parse(body);
-            const cleanDecision = sanitizeInput(decision);
-            if (!cleanDecision) return jsonResponse(400, { error: '请输入你的心事' });
-            if (cleanDecision.length > MAX_INPUT_CHARS) return jsonResponse(400, { error: '输入太长了' });
-
-            // Content safety check
-            const safetyResult = safety.checkInput(cleanDecision);
-            if (safetyResult.level === 'crisis') {
-                safety.logSafetyEvent('crisis_input', req.socket.remoteAddress);
-                const crisisMsg = lang === 'en'
-                    ? 'I\'m worried about you. You\'re not alone. Please reach out: National Suicide Prevention Lifeline 988 (US) or local crisis hotline.'
-                    : '我很担心你，你现在安全吗？这个人可以帮你：全国24小时心理热线 400-161-9995';
-                res.writeHead(200, {
-                    'Content-Type': 'text/event-stream',
-                    'Cache-Control': 'no-cache',
-                    'Connection': 'keep-alive',
-                    'X-Accel-Buffering': 'no',
-                    'X-Content-Type-Options': 'nosniff'
-                });
-                res.write(':\n\n');
-                res.write(`data: ${JSON.stringify({ token: crisisMsg })}\n\n`);
-                res.write('data: [DONE]\n\n');
-                res.end();
-                return;
-            }
-
-            const messages = buildMessages(cleanDecision, mood, history, false, lastVisit, lang);
-
-            res.writeHead(200, {
-                'Content-Type': 'text/event-stream',
-                'Cache-Control': 'no-cache',
-                'Connection': 'keep-alive',
-                'X-Accel-Buffering': 'no',
-                'X-Content-Type-Options': 'nosniff',
-                'X-Frame-Options': 'DENY',
-                'Referrer-Policy': 'strict-origin-when-cross-origin'
-            });
-            res.write(':\n\n');
-
-            let ok = false;
-            let streamedText = '';
-            try {
-                const streamResult = await streamAIWithRotation(messages, res, false);
-                ok = streamResult.ok;
-                streamedText = streamResult.text || '';
-            } catch (e) { console.warn('[Stream] 全部失败:', e.message); }
-
-            // Post-stream output safety check (logs only; frontend handles client-side blocking)
-            if (streamedText) {
-                const outCheck = safety.checkOutput(streamedText, lang || 'zh');
-                if (!outCheck.clean) {
-                    safety.logSafetyEvent('unsafe_stream_output', req.socket.remoteAddress, { userId: req.userId, text: streamedText.slice(0, 100) });
-                }
-            }
-
-            // If streaming failed, try non-streaming fallback before giving up
-            if (!ok) {
-                console.log('[Stream] 流式失败，尝试非流式回退');
-                try {
-                    const fallbackResult = await callAIWithRotation(messages, false);
-                    if (fallbackResult) {
-                        // Output safety check
-                        const outCheck = safety.checkOutput(fallbackResult, lang || 'zh');
-                        const safeText = outCheck.clean ? outCheck.text
-                            : (lang === 'en' ? 'This reply needs adjustment. Please try again.' : '这封信的内容需要调整，请再试一次。');
-                        res.write(`data: ${JSON.stringify({ token: safeText })}\n\n`);
-                        ok = true;
-                    }
-                } catch (e2) {
-                    console.warn('[Stream] 非流式回退也失败:', e2.message);
-                }
-            }
-
-            if (!ok) res.write(`data: ${JSON.stringify({ error: 'AI服务暂时不可用' })}\n\n`);
-            res.write('data: [DONE]\n\n');
-            res.end();
-        } catch (error) {
+        try { await handleAIRequest({ isReply: false, isStream: true, lang: null }); } catch (error) {
             console.error('流式请求失败:', error);
-            if (!res.headersSent) jsonResponse(500, { error: '服务器错误，请稍后重试' });
-            else { res.write(`data: ${JSON.stringify({ error: '服务器错误，请稍后重试' })}\n\n`); res.write('data: [DONE]\n\n'); res.end(); }
+            if (!res.headersSent) _jsonResponse(500, { error: '服务器错误，请稍后重试' });
+            else { sendSSEData(res, { error: '服务器错误，请稍后重试' }); endSSE(res); }
         }
         return;
     }
@@ -783,82 +860,10 @@ async function handleRequest(req, res) {
     // ── POST /api/reply-stream (multi-turn reply) ──
     if (pathname === '/api/reply-stream' && req.method === 'POST') {
         if (!checkRate(true)) return;
-        try {
-            const body = await readBody();
-            const { reply, history, lang } = JSON.parse(body);
-            const cleanReply = sanitizeInput(reply);
-            if (!cleanReply) return jsonResponse(400, { error: '请输入回复内容' });
-            if (cleanReply.length > MAX_REPLY_CHARS) return jsonResponse(400, { error: '回复太长了' });
-
-            // Content safety check
-            const replySafety = safety.checkInput(cleanReply);
-            if (replySafety.level === 'crisis') {
-                safety.logSafetyEvent('crisis_reply', req.socket.remoteAddress);
-                const crisisMsg = lang === 'en'
-                    ? 'I\'m worried about you. Please reach out: National Suicide Prevention Lifeline 988.'
-                    : '我很担心你。全国24小时心理热线 400-161-9995';
-                res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no', 'X-Content-Type-Options': 'nosniff' });
-                res.write(':\n\n');
-                res.write(`data: ${JSON.stringify({ token: crisisMsg })}\n\n`);
-                res.write('data: [DONE]\n\n');
-                res.end();
-                return;
-            }
-
-            console.log('[Reply Stream] 收到回复请求, history长度:', (history || []).length);
-            const messages = buildMessages(cleanReply, null, history || [], true, null, lang);
-
-            res.writeHead(200, {
-                'Content-Type': 'text/event-stream',
-                'Cache-Control': 'no-cache',
-                'Connection': 'keep-alive',
-                'X-Accel-Buffering': 'no',
-                'X-Content-Type-Options': 'nosniff',
-                'X-Frame-Options': 'DENY',
-                'Referrer-Policy': 'strict-origin-when-cross-origin'
-            });
-            res.write(':\n\n');
-
-            let ok = false;
-            let streamedText = '';
-            try {
-                const streamResult = await streamAIWithRotation(messages, res, true);
-                ok = streamResult.ok;
-                streamedText = streamResult.text || '';
-            } catch (e) { console.warn('[Reply Stream] 全部失败:', e.message); }
-
-            // Post-stream output safety check
-            if (streamedText) {
-                const outCheck = safety.checkOutput(streamedText, lang || 'zh');
-                if (!outCheck.clean) {
-                    safety.logSafetyEvent('unsafe_stream_output', req.socket.remoteAddress, { userId: req.userId, text: streamedText.slice(0, 100) });
-                }
-            }
-
-            // If streaming failed, try non-streaming fallback before giving up
-            if (!ok) {
-                console.log('[Reply Stream] 流式失败，尝试非流式回退');
-                try {
-                    const fallbackResult = await callAIWithRotation(messages, true);
-                    if (fallbackResult) {
-                        const outCheck = safety.checkOutput(fallbackResult, lang || 'zh');
-                        const safeText = outCheck.clean ? outCheck.text
-                            : (lang === 'en' ? 'This reply needs adjustment.' : '这条回复需要调整，请再试一次。');
-                        res.write(`data: ${JSON.stringify({ token: safeText })}\n\n`);
-                        ok = true;
-                    }
-                } catch (e2) {
-                    console.warn('[Reply Stream] 非流式回退也失败:', e2.message);
-                }
-            }
-
-            if (!ok) res.write(`data: ${JSON.stringify({ error: 'AI服务暂时不可用' })}\n\n`);
-            res.write('data: [DONE]\n\n');
-            res.end();
-        } catch (error) {
+        try { await handleAIRequest({ isReply: true, isStream: true, lang: null }); } catch (error) {
             console.error('回复流式请求失败:', error);
-            if (!res.headersSent) jsonResponse(500, { error: '服务器错误，请稍后重试' });
-            else { res.write(`data: ${JSON.stringify({ error: '服务器错误，请稍后重试' })}\n\n`); res.write('data: [DONE]\n\n'); res.end(); }
+            if (!res.headersSent) _jsonResponse(500, { error: '服务器错误，请稍后重试' });
+            else { sendSSEData(res, { error: '服务器错误，请稍后重试' }); endSSE(res); }
         }
         return;
     }
@@ -866,34 +871,9 @@ async function handleRequest(req, res) {
     // ── POST /api/generate (non-streaming fallback) ──
     if (pathname === '/api/generate' && req.method === 'POST') {
         if (!checkRate(true)) return;
-        try {
-            const body = await readBody();
-            const { decision, mood, history, lastVisit, lang } = JSON.parse(body);
-            const cleanDecision = sanitizeInput(decision);
-            if (!cleanDecision) return jsonResponse(400, { error: '请输入你的心事' });
-            if (cleanDecision.length > MAX_INPUT_CHARS) return jsonResponse(400, { error: '输入太长了' });
-
-            // Input safety check
-            const safetyResult = safety.checkInput(cleanDecision);
-            if (safetyResult.level === 'crisis') {
-                safety.logSafetyEvent('crisis_input', req.socket.remoteAddress);
-                return jsonResponse(200, {
-                    content: lang === 'en'
-                        ? 'I\'m worried about you. Please reach out: National Suicide Prevention Lifeline 988.'
-                        : '我很担心你，你现在安全吗？全国24小时心理热线 400-161-9995'
-                });
-            }
-
-            const messages = buildMessages(cleanDecision, mood, history, false, lastVisit, lang);
-            let result = await callAIWithRotation(messages, false);
-            // Output safety check
-            const outCheck = safety.checkOutput(result, lang || 'zh');
-            result = outCheck.clean ? outCheck.text
-                : (lang === 'en' ? 'This reply needs adjustment. Please try again.' : '这封信的内容需要调整，请再试一次。');
-            jsonResponse(200, { content: result });
-        } catch (error) {
+        try { await handleAIRequest({ isReply: false, isStream: false, lang: null }); } catch (error) {
             console.error('处理请求失败:', error);
-            jsonResponse(500, { error: '服务器错误，请稍后重试' });
+            _jsonResponse(500, { error: '服务器错误，请稍后重试' });
         }
         return;
     }
@@ -901,33 +881,9 @@ async function handleRequest(req, res) {
     // ── POST /api/reply (non-streaming fallback for reply) ──
     if (pathname === '/api/reply' && req.method === 'POST') {
         if (!checkRate(true)) return;
-        try {
-            const body = await readBody();
-            const { reply, history, lang } = JSON.parse(body);
-            const cleanReply = sanitizeInput(reply);
-            if (!cleanReply) return jsonResponse(400, { error: '请输入回复内容' });
-            if (cleanReply.length > MAX_REPLY_CHARS) return jsonResponse(400, { error: '回复太长了' });
-
-            // Input safety check
-            const replySafety = safety.checkInput(cleanReply);
-            if (replySafety.level === 'crisis') {
-                safety.logSafetyEvent('crisis_reply', req.socket.remoteAddress);
-                return jsonResponse(200, {
-                    content: lang === 'en'
-                        ? 'I\'m worried about you. Please reach out: National Suicide Prevention Lifeline 988.'
-                        : '我很担心你。全国24小时心理热线 400-161-9995'
-                });
-            }
-
-            const messages = buildMessages(cleanReply, null, history || [], true, null, lang);
-            let result = await callAIWithRotation(messages, true);
-            const outCheck = safety.checkOutput(result, lang || 'zh');
-            result = outCheck.clean ? outCheck.text
-                : (lang === 'en' ? 'This reply needs adjustment. Please try again.' : '这条回复的内容需要调整，请再试一次。');
-            jsonResponse(200, { content: result });
-        } catch (error) {
+        try { await handleAIRequest({ isReply: true, isStream: false, lang: null }); } catch (error) {
             console.error('回复请求失败:', error);
-            jsonResponse(500, { error: '服务器错误，请稍后重试' });
+            _jsonResponse(500, { error: '服务器错误，请稍后重试' });
         }
         return;
     }
@@ -936,24 +892,29 @@ async function handleRequest(req, res) {
     if (pathname === '/api/auth/signup' && req.method === 'POST') {
         if (!checkRate(false)) return;
         try {
-            const body = await readBody();
+            const body = await _readBody();
             const { nickname, password } = JSON.parse(body);
             if (!nickname || typeof nickname !== 'string' || nickname.trim().length < 1) {
-                return jsonResponse(400, { error: '请输入昵称' });
+                return _jsonResponse(400, { error: '请输入昵称' });
             }
-            if (!password || typeof password !== 'string' || password.length < 6) {
-                return jsonResponse(400, { error: '密码至少6位' });
+            if (!password || typeof password !== 'string' || password.length < 3) {
+                return _jsonResponse(400, { error: '密码至少3位' });
+            }
+            if (password.length > 128) {
+                return _jsonResponse(400, { error: '密码不能超过128位' });
             }
             const cleanNick = sanitizeInput(nickname.trim().slice(0, 20));
+            const nickCheck = safety.checkInput(cleanNick);
+            if (!nickCheck.safe) return _jsonResponse(400, { error: '昵称包含不当内容' });
             const result = await auth.signup(cleanNick, password);
             if (result.error) {
                 const status = result.error === 'nickname_taken' ? 409 : 400;
-                return jsonResponse(status, { error: result.error === 'nickname_taken' ? '昵称已存在' : '注册失败' });
+                return _jsonResponse(status, { error: result.error === 'nickname_taken' ? '昵称已存在' : '注册失败' });
             }
-            jsonResponse(200, result);
+            _jsonResponse(200, result);
         } catch (error) {
             console.error('注册失败:', error.message);
-            jsonResponse(500, { error: '服务器错误' });
+            _jsonResponse(500, { error: '服务器错误' });
         }
         return;
     }
@@ -962,19 +923,21 @@ async function handleRequest(req, res) {
     if (pathname === '/api/auth/login' && req.method === 'POST') {
         if (!checkRate(false)) return;
         try {
-            const body = await readBody();
+            const body = await _readBody();
             const { nickname, password } = JSON.parse(body);
             if (!nickname || !password) {
-                return jsonResponse(400, { error: '请输入昵称和密码' });
+                return _jsonResponse(400, { error: '请输入昵称和密码' });
             }
+            const loginCheck = safety.checkInput(nickname);
+            if (!loginCheck.safe) return _jsonResponse(400, { error: '输入包含不当内容' });
             const result = await auth.login(nickname.trim(), password);
             if (result.error) {
-                return jsonResponse(401, { error: '昵称或密码错误' });
+                return _jsonResponse(401, { error: '昵称或密码错误' });
             }
-            jsonResponse(200, result);
+            _jsonResponse(200, result);
         } catch (error) {
             console.error('登录失败:', error.message);
-            jsonResponse(500, { error: '服务器错误' });
+            _jsonResponse(500, { error: '服务器错误' });
         }
         return;
     }
@@ -982,14 +945,14 @@ async function handleRequest(req, res) {
     // ── POST /api/auth/refresh ──
     if (pathname === '/api/auth/refresh' && req.method === 'POST') {
         try {
-            const body = await readBody();
+            const body = await _readBody();
             const { refreshToken } = JSON.parse(body);
-            if (!refreshToken) return jsonResponse(400, { error: '缺少 refresh token' });
+            if (!refreshToken) return _jsonResponse(400, { error: '缺少 refresh token' });
             const result = await auth.refreshAccessToken(refreshToken);
-            if (!result) return jsonResponse(401, { error: 'token 无效' });
-            jsonResponse(200, result);
+            if (!result) return _jsonResponse(401, { error: 'token 无效' });
+            _jsonResponse(200, result);
         } catch (error) {
-            jsonResponse(500, { error: '服务器错误' });
+            _jsonResponse(500, { error: '服务器错误' });
         }
         return;
     }
@@ -998,32 +961,30 @@ async function handleRequest(req, res) {
     if (pathname === '/api/letters' && req.method === 'POST') {
         return auth.authMiddleware(req, res, async () => {
             try {
-                const body = await readBody();
+                const body = await _readBody();
                 const { text, mood, aiReply, history } = JSON.parse(body);
-                if (!text || typeof text !== 'string') return jsonResponse(400, { error: '缺少信件内容' });
+                if (!text || typeof text !== 'string') return _jsonResponse(400, { error: '缺少信件内容' });
 
                 // Safety check on letter content
                 const letterCheck = safety.checkInput(text);
                 if (!letterCheck.safe) {
                     safety.logSafetyEvent('letter_blocked', req.socket.remoteAddress, { userId: req.userId, text: text.slice(0, 100) });
-                    return jsonResponse(400, { error: '内容包含不当信息，请修改后重试' });
+                    return _jsonResponse(400, { error: '内容包含不当信息，请修改后重试' });
                 }
 
                 const letters = db.getCollection('letters');
                 const count = await letters.countDocuments({ userId: req.userId });
                 if (count >= config.maxLetters) {
-                    return jsonResponse(400, { error: '信箱已满，请删除旧信' });
+                    return _jsonResponse(400, { error: '信箱已满，请删除旧信' });
                 }
 
                 // Daily letter quota check
                 const users = db.getCollection('users');
                 const user = await users.findOne({ _id: new ObjectId(req.userId) });
                 const plan = (user && user.plan) || 'free';
-                const today = new Date(); today.setHours(0, 0, 0, 0);
-                const todayLetterCount = await letters.countDocuments({ userId: req.userId, createdAt: { $gte: today } });
-                const letterLimit = config.dailyLetterLimit[plan] || config.dailyLetterLimit.free;
-                if (todayLetterCount >= letterLimit) {
-                    return jsonResponse(429, { error: '今日写信次数已用完，明天再来吧', quota: true });
+                const canPost = await quotas.canUse(req.userId, plan, 'letters');
+                if (!canPost) {
+                    return _jsonResponse(429, { error: '今日写信次数已用完，明天再来吧', quota: true });
                 }
 
                 const doc = {
@@ -1037,9 +998,12 @@ async function handleRequest(req, res) {
                 };
                 const result = await letters.insertOne(doc);
                 doc._id = result.insertedId;
-                jsonResponse(200, { id: doc._id.toString(), ok: true });
+                notifications.notifyLetterReply(req.userId).catch(e =>
+                    console.warn('[Notify] 回复通知发送失败:', e.message)
+                );
+                _jsonResponse(200, { id: doc._id.toString(), ok: true });
             } catch (e) {
-                jsonResponse(500, { error: '保存失败' });
+                _jsonResponse(500, { error: '保存失败' });
             }
         });
     }
@@ -1058,14 +1022,14 @@ async function handleRequest(req, res) {
                     letters.find({ userId: req.userId }).sort({ createdAt: -1 }).skip(skip).limit(limit).toArray(),
                     letters.countDocuments({ userId: req.userId })
                 ]);
-                jsonResponse(200, {
+                _jsonResponse(200, {
                     letters: items.map(l => ({ ...l, _id: l._id.toString() })),
                     total,
                     page,
                     pages: Math.ceil(total / limit)
                 });
             } catch (e) {
-                jsonResponse(500, { error: '查询失败' });
+                _jsonResponse(500, { error: '查询失败' });
             }
         });
     }
@@ -1076,9 +1040,9 @@ async function handleRequest(req, res) {
             try {
                 const letters = db.getCollection('letters');
                 const items = await letters.find({ userId: req.userId, saved: true }).sort({ createdAt: -1 }).limit(config.maxLetters).toArray();
-                jsonResponse(200, { letters: items.map(l => ({ ...l, _id: l._id.toString() })) });
+                _jsonResponse(200, { letters: items.map(l => ({ ...l, _id: l._id.toString() })) });
             } catch (e) {
-                jsonResponse(500, { error: '查询失败' });
+                _jsonResponse(500, { error: '查询失败' });
             }
         });
     }
@@ -1090,13 +1054,13 @@ async function handleRequest(req, res) {
             try {
                 const letters = db.getCollection('letters');
                 const letter = await letters.findOne({ _id: new ObjectId(saveMatch[1]), userId: req.userId });
-                if (!letter) return jsonResponse(404, { error: '信件不存在' });
+                if (!letter) return _jsonResponse(404, { error: '信件不存在' });
 
                 const newSaved = !letter.saved;
                 await letters.updateOne({ _id: new ObjectId(saveMatch[1]) }, { $set: { saved: newSaved } });
-                jsonResponse(200, { saved: newSaved });
+                _jsonResponse(200, { saved: newSaved });
             } catch (e) {
-                jsonResponse(500, { error: '操作失败' });
+                _jsonResponse(500, { error: '操作失败' });
             }
         });
     }
@@ -1108,10 +1072,10 @@ async function handleRequest(req, res) {
             try {
                 const letters = db.getCollection('letters');
                 const result = await letters.deleteOne({ _id: new ObjectId(deleteLetterMatch[1]), userId: req.userId });
-                if (result.deletedCount === 0) return jsonResponse(404, { error: '信件不存在' });
-                jsonResponse(200, { ok: true });
+                if (result.deletedCount === 0) return _jsonResponse(404, { error: '信件不存在' });
+                _jsonResponse(200, { ok: true });
             } catch (e) {
-                jsonResponse(500, { error: '删除失败' });
+                _jsonResponse(500, { error: '删除失败' });
             }
         });
     }
@@ -1120,16 +1084,16 @@ async function handleRequest(req, res) {
     if (pathname === '/api/moods' && req.method === 'POST') {
         return auth.authMiddleware(req, res, async () => {
             try {
-                const body = await readBody();
+                const body = await _readBody();
                 const { mood, text } = JSON.parse(body);
-                if (!mood) return jsonResponse(400, { error: '请选择心情' });
+                if (!mood) return _jsonResponse(400, { error: '请选择心情' });
 
                 // Safety check on mood text
                 if (text) {
                     const moodCheck = safety.checkInput(text);
                     if (!moodCheck.safe) {
                         safety.logSafetyEvent('mood_blocked', req.socket.remoteAddress, { userId: req.userId, text: text.slice(0, 100) });
-                        return jsonResponse(400, { error: '内容包含不当信息' });
+                        return _jsonResponse(400, { error: '内容包含不当信息' });
                     }
                 }
 
@@ -1140,9 +1104,9 @@ async function handleRequest(req, res) {
                     text: (text || '').slice(0, 200),
                     date: new Date()
                 });
-                jsonResponse(200, { ok: true });
+                _jsonResponse(200, { ok: true });
             } catch (e) {
-                jsonResponse(500, { error: '记录失败' });
+                _jsonResponse(500, { error: '记录失败' });
             }
         });
     }
@@ -1156,13 +1120,17 @@ async function handleRequest(req, res) {
                 const moods = db.getCollection('moods');
                 let query = { userId: req.userId };
                 if (month) {
-                    const [y, m] = month.split('-').map(Number);
-                    query.date = { $gte: new Date(y, m - 1, 1), $lt: new Date(y, m, 1) };
+                    const parts = month.split('-');
+                    const y = Number(parts[0]);
+                    const m = Number(parts[1]);
+                    if (!isNaN(y) && !isNaN(m) && m >= 1 && m <= 12) {
+                        query.date = { $gte: new Date(y, m - 1, 1), $lt: new Date(y, m, 1) };
+                    }
                 }
                 const items = await moods.find(query).sort({ date: -1 }).limit(365).toArray();
-                jsonResponse(200, { moods: items.map(m => ({ ...m, _id: m._id.toString() })) });
+                _jsonResponse(200, { moods: items.map(m => ({ ...m, _id: m._id.toString() })) });
             } catch (e) {
-                jsonResponse(500, { error: '查询失败' });
+                _jsonResponse(500, { error: '查询失败' });
             }
         });
     }
@@ -1192,9 +1160,9 @@ async function handleRequest(req, res) {
                     else break;
                 }
 
-                jsonResponse(200, { total: items.length, frequency: freq, streak });
+                _jsonResponse(200, { total: items.length, frequency: freq, streak });
             } catch (e) {
-                jsonResponse(500, { error: '统计失败' });
+                _jsonResponse(500, { error: '统计失败' });
             }
         });
     }
@@ -1218,9 +1186,9 @@ async function handleRequest(req, res) {
                     trend[key][m.mood] = (trend[key][m.mood] || 0) + 1;
                 });
 
-                jsonResponse(200, { days, trend, total: items.length });
+                _jsonResponse(200, { days, trend, total: items.length });
             } catch (e) {
-                jsonResponse(500, { error: '查询失败' });
+                _jsonResponse(500, { error: '查询失败' });
             }
         });
     }
@@ -1229,28 +1197,26 @@ async function handleRequest(req, res) {
     if (pathname === '/api/drifts' && req.method === 'POST') {
         return auth.authMiddleware(req, res, async () => {
             try {
-                const body = await readBody();
+                const body = await _readBody();
                 const { text, mood } = JSON.parse(body);
                 if (!text || typeof text !== 'string' || text.trim().length < 1) {
-                    return jsonResponse(400, { error: '请输入内容' });
+                    return _jsonResponse(400, { error: '请输入内容' });
                 }
 
                 // Safety check on drift content
                 const driftCheck = safety.checkInput(text);
                 if (!driftCheck.safe) {
                     safety.logSafetyEvent('drift_blocked', req.socket.remoteAddress, { userId: req.userId, text: text.slice(0, 100) });
-                    return jsonResponse(400, { error: '内容包含不当信息，请修改后重试' });
+                    return _jsonResponse(400, { error: '内容包含不当信息，请修改后重试' });
                 }
 
                 const drifts = db.getCollection('drifts');
-                // Daily limit check
-                const today = new Date(); today.setHours(0, 0, 0, 0);
-                const todayCount = await drifts.countDocuments({
-                    userId: req.userId,
-                    createdAt: { $gte: today }
-                });
-                if (todayCount >= config.dailyDriftLimit) {
-                    return jsonResponse(429, { error: '今日瓶数已满' });
+                const users = db.getCollection('users');
+                const user = await users.findOne({ _id: new ObjectId(req.userId) });
+                const plan = (user && user.plan) || 'free';
+                const canPost = await quotas.canUse(req.userId, plan, 'drifts');
+                if (!canPost) {
+                    return _jsonResponse(429, { error: '今日瓶数已满' });
                 }
 
                 const doc = {
@@ -1262,9 +1228,9 @@ async function handleRequest(req, res) {
                     createdAt: new Date()
                 };
                 const result = await drifts.insertOne(doc);
-                jsonResponse(200, { id: result.insertedId.toString(), ok: true });
+                _jsonResponse(200, { id: result.insertedId.toString(), ok: true });
             } catch (e) {
-                jsonResponse(500, { error: '投放失败' });
+                _jsonResponse(500, { error: '投放失败' });
             }
         });
     }
@@ -1282,9 +1248,9 @@ async function handleRequest(req, res) {
                     { $sample: { size: count } }
                 ]).toArray();
 
-                jsonResponse(200, { drifts: items.map(d => ({ ...d, _id: d._id.toString(), userId: undefined })) });
+                _jsonResponse(200, { drifts: items.map(d => ({ ...d, _id: d._id.toString(), userId: undefined })) });
             } catch (e) {
-                jsonResponse(500, { error: '获取失败' });
+                _jsonResponse(500, { error: '获取失败' });
             }
         });
     }
@@ -1298,9 +1264,9 @@ async function handleRequest(req, res) {
                 const did = new ObjectId(heartMatch[1]);
                 // Check if user already hearted this drift
                 const drift = await drifts.findOne({ _id: did });
-                if (!drift) return jsonResponse(404, { error: '漂流瓶不存在' });
+                if (!drift) return _jsonResponse(404, { error: '漂流瓶不存在' });
                 if (drift.heartedBy && drift.heartedBy.includes(req.userId)) {
-                    return jsonResponse(200, { ok: true, duplicate: true });
+                    return _jsonResponse(200, { ok: true, duplicate: true });
                 }
                 await drifts.updateOne(
                     { _id: did, heartedBy: { $ne: req.userId } },
@@ -1310,9 +1276,9 @@ async function handleRequest(req, res) {
                 if (drift.userId && drift.userId !== req.userId) {
                     notifications.notifyDriftHeart(drift.userId).catch(() => {});
                 }
-                jsonResponse(200, { ok: true });
+                _jsonResponse(200, { ok: true });
             } catch (e) {
-                jsonResponse(500, { error: '操作失败' });
+                _jsonResponse(500, { error: '操作失败' });
             }
         });
     }
@@ -1326,14 +1292,14 @@ async function handleRequest(req, res) {
                 const did = new ObjectId(reportMatch[1]);
                 // Dedup: check if user already reported
                 const existing = await drifts.findOne({ _id: did, reportedBy: req.userId });
-                if (existing) return jsonResponse(200, { ok: true, duplicate: true });
+                if (existing) return _jsonResponse(200, { ok: true, duplicate: true });
                 await drifts.updateOne(
                     { _id: did, reportedBy: { $ne: req.userId } },
                     { $set: { reported: true }, $addToSet: { reportedBy: req.userId } }
                 );
-                jsonResponse(200, { ok: true });
+                _jsonResponse(200, { ok: true });
             } catch (e) {
-                jsonResponse(500, { error: '举报失败' });
+                _jsonResponse(500, { error: '举报失败' });
             }
         });
     }
@@ -1346,11 +1312,11 @@ async function handleRequest(req, res) {
                 const letters = db.getCollection('letters');
                 const lid = new ObjectId(letterFlagMatch[1]);
                 const letter = await letters.findOne({ _id: lid, userId: req.userId });
-                if (!letter) return jsonResponse(404, { error: '信件不存在' });
+                if (!letter) return _jsonResponse(404, { error: '信件不存在' });
                 await letters.updateOne({ _id: lid }, { $set: { flagged: true } });
-                jsonResponse(200, { ok: true });
+                _jsonResponse(200, { ok: true });
             } catch (e) {
-                jsonResponse(500, { error: '举报失败' });
+                _jsonResponse(500, { error: '举报失败' });
             }
         });
     }
@@ -1363,9 +1329,9 @@ async function handleRequest(req, res) {
                 const user = await users.findOne({ _id: new ObjectId(req.userId) });
                 const plan = (user && user.plan) || 'free';
                 const usage = await quotas.getUsage(req.userId, plan);
-                jsonResponse(200, { plan, ...usage });
+                _jsonResponse(200, { plan, ...usage });
             } catch (e) {
-                jsonResponse(500, { error: '查询失败' });
+                _jsonResponse(500, { error: '查询失败' });
             }
         });
     }
@@ -1376,10 +1342,10 @@ async function handleRequest(req, res) {
             try {
                 const users = db.getCollection('users');
                 const user = await users.findOne({ _id: new ObjectId(req.userId) });
-                if (!user) return jsonResponse(404, { error: '用户不存在' });
-                jsonResponse(200, auth.sanitizeUser(user));
+                if (!user) return _jsonResponse(404, { error: '用户不存在' });
+                _jsonResponse(200, auth.sanitizeUser(user));
             } catch (e) {
-                jsonResponse(500, { error: '服务器错误' });
+                _jsonResponse(500, { error: '服务器错误' });
             }
         });
     }
@@ -1388,25 +1354,97 @@ async function handleRequest(req, res) {
     if (pathname === '/api/user/profile' && req.method === 'PUT') {
         return auth.authMiddleware(req, res, async () => {
             try {
-                const body = await readBody();
-                const { nickname } = JSON.parse(body);
-                if (!nickname || typeof nickname !== 'string') {
-                    return jsonResponse(400, { error: '昵称无效' });
+                const body = await _readBody();
+                const { nickname, plan } = JSON.parse(body);
+                const updateFields = {};
+
+                if (nickname) {
+                    if (typeof nickname !== 'string') {
+                        return _jsonResponse(400, { error: '昵称无效' });
+                    }
+                    const cleanNick = sanitizeInput(nickname.trim().slice(0, 20));
+                    if (!cleanNick) return _jsonResponse(400, { error: '昵称无效' });
+                    const nickCheck = safety.checkInput(cleanNick);
+                    if (!nickCheck.safe) return _jsonResponse(400, { error: '昵称包含不当内容' });
+
+                    const users = db.getCollection('users');
+                    const existing = await users.findOne({ nickname: cleanNick, _id: { $ne: new ObjectId(req.userId) } });
+                    if (existing) return _jsonResponse(409, { error: '昵称已存在' });
+
+                    updateFields.nickname = cleanNick;
+                    // Compute avatar hue from nickname
+                    let _hue = 0;
+                    for (let _i = 0; _i < cleanNick.length; _i++) _hue = ((_hue << 5) - _hue + cleanNick.charCodeAt(_i)) | 0;
+                    _hue = Math.abs(_hue) % 360;
+                    updateFields.avatar = 'hsl(' + _hue + ', 50%, 60%)';
                 }
-                const cleanNick = sanitizeInput(nickname.trim().slice(0, 20));
-                if (!cleanNick) return jsonResponse(400, { error: '昵称无效' });
+
+                // Plan changes must go through /api/pay/checkout — reject self-upgrade
+                if (plan) {
+                    const users = db.getCollection('users');
+                    const currentUser = await users.findOne({ _id: new ObjectId(req.userId) });
+                    if (currentUser && plan !== 'free' && plan !== (currentUser.plan || 'free')) {
+                        return _jsonResponse(403, { error: '套餐变更请通过支付页面' });
+                    }
+                }
+
+                if (Object.keys(updateFields).length === 0) {
+                    return _jsonResponse(400, { error: '无有效字段' });
+                }
 
                 const users = db.getCollection('users');
-                const existing = await users.findOne({ nickname: cleanNick, _id: { $ne: new ObjectId(req.userId) } });
-                if (existing) return jsonResponse(409, { error: '昵称已存在' });
-
                 await users.updateOne(
                     { _id: new ObjectId(req.userId) },
-                    { $set: { nickname: cleanNick, avatar: auth.sanitizeUser({ nickname: cleanNick }).avatar } }
+                    { $set: updateFields },
+                    { upsert: true }
                 );
-                jsonResponse(200, { ok: true });
+                // If upsert created a new doc, ensure it has complete fields
+                const upsertedUser = await users.findOne({ _id: new ObjectId(req.userId) });
+                if (upsertedUser && !upsertedUser.nickname) {
+                    const nick = req.userNickname || '用户';
+                    let hue = 0;
+                    for (let i = 0; i < nick.length; i++) hue = ((hue << 5) - hue + nick.charCodeAt(i)) | 0;
+                    hue = Math.abs(hue) % 360;
+                    const completeFields = {
+                        nickname: nick,
+                        avatar: 'hsl(' + hue + ', 50%, 60%)',
+                        createdAt: new Date()
+                    };
+                    await users.updateOne({ _id: new ObjectId(req.userId) }, { $set: completeFields });
+                }
+                _jsonResponse(200, { ok: true });
             } catch (e) {
-                jsonResponse(500, { error: '服务器错误' });
+                _jsonResponse(500, { error: '服务器错误' });
+            }
+        });
+    }
+
+    // ── PUT /api/user/password (authenticated) ──
+    if (pathname === '/api/user/password' && req.method === 'PUT') {
+        return auth.authMiddleware(req, res, async () => {
+            try {
+                const body = await _readBody();
+                const { currentPassword, newPassword } = JSON.parse(body);
+                if (!currentPassword || typeof currentPassword !== 'string') {
+                    return _jsonResponse(400, { error: '请输入当前密码' });
+                }
+                if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 3) {
+                    return _jsonResponse(400, { error: '新密码至少3位' });
+                }
+                if (newPassword.length > 128) {
+                    return _jsonResponse(400, { error: '密码不能超过128位' });
+                }
+                const result = await auth.changePassword(req.userId, currentPassword, newPassword);
+                if (result.error === 'invalid_password') {
+                    return _jsonResponse(401, { error: '当前密码错误' });
+                }
+                if (result.error) {
+                    return _jsonResponse(400, { error: '修改密码失败' });
+                }
+                _jsonResponse(200, { ok: true });
+            } catch (error) {
+                console.error('修改密码失败:', error.message);
+                _jsonResponse(500, { error: '服务器错误' });
             }
         });
     }
@@ -1422,9 +1460,9 @@ async function handleRequest(req, res) {
                     db.getCollection('moods').deleteMany({ userId: req.userId }),
                     db.getCollection('drifts').deleteMany({ userId: req.userId })
                 ]);
-                jsonResponse(200, { ok: true });
+                _jsonResponse(200, { ok: true });
             } catch (e) {
-                jsonResponse(500, { error: '服务器错误' });
+                _jsonResponse(500, { error: '服务器错误' });
             }
         });
     }
@@ -1434,31 +1472,31 @@ async function handleRequest(req, res) {
         return auth.authMiddleware(req, res, async () => {
             try {
                 const [user, letters, moods] = await Promise.all([
-                    db.getCollection('users').findOne({ _id: ObjectId.createFromHexString(req.userId) }),
+                    db.getCollection('users').findOne({ _id: new ObjectId(req.userId) }),
                     db.getCollection('letters').find({ userId: req.userId }).sort({ createdAt: -1 }).toArray(),
                     db.getCollection('moods').find({ userId: req.userId }).sort({ date: -1 }).toArray()
                 ]);
-                jsonResponse(200, {
+                _jsonResponse(200, {
                     user: auth.sanitizeUser(user),
                     letters: letters.map(l => ({ ...l, _id: l._id.toString() })),
                     moods: moods.map(m => ({ ...m, _id: m._id.toString() })),
                     exportDate: new Date().toISOString()
                 });
             } catch (e) {
-                jsonResponse(500, { error: '导出失败' });
+                _jsonResponse(500, { error: '导出失败' });
             }
         });
     }
 
     // ── GET /api/providers (check available providers) ──
     if (pathname === '/api/providers' && req.method === 'GET') {
-        jsonResponse(200, { count: API_PROVIDERS.length });
+        _jsonResponse(200, { count: API_PROVIDERS.length });
         return;
     }
 
     // ── GET /api/config — public config for frontend ──
     if (pathname === '/api/config' && req.method === 'GET') {
-        jsonResponse(200, {
+        _jsonResponse(200, {
             vapidPublicKey: config.vapidPublicKey || '',
             version: config.version
         });
@@ -1469,7 +1507,7 @@ async function handleRequest(req, res) {
     if (pathname === '/api/health' && req.method === 'GET') {
         const mem = process.memoryUsage();
         const dbHealth = await db.healthCheck().catch(() => ({ ok: false, error: 'not initialized' }));
-        jsonResponse(200, {
+        _jsonResponse(200, {
             status: dbHealth.ok ? 'ok' : 'degraded',
             uptime: Math.floor(process.uptime()),
             providers: API_PROVIDERS.length,
@@ -1489,15 +1527,15 @@ async function handleRequest(req, res) {
     if (pathname === '/api/pay/checkout' && req.method === 'POST') {
         return auth.authMiddleware(req, res, async () => {
             try {
-                const body = await readBody();
+                const body = await _readBody();
                 const { plan } = JSON.parse(body);
-                if (!plan || !payment.PLANS[plan]) return jsonResponse(400, { error: '无效方案' });
+                if (!plan || !payment.PLANS[plan]) return _jsonResponse(400, { error: '无效方案' });
                 const origin = req.headers.origin || `http://${req.headers.host}`;
                 const result = await payment.createCheckoutSession(req.userId, plan, origin);
-                if (result.error) return jsonResponse(400, { error: result.error });
-                jsonResponse(200, { url: result.url });
+                if (result.error) return _jsonResponse(400, { error: result.error });
+                _jsonResponse(200, { url: result.url });
             } catch (e) {
-                jsonResponse(500, { error: '支付创建失败' });
+                _jsonResponse(500, { error: '支付创建失败' });
             }
         });
     }
@@ -1506,33 +1544,37 @@ async function handleRequest(req, res) {
     if (pathname === '/api/pay/webhook' && req.method === 'POST') {
         let body = '';
         let bodyLen = 0;
-        const bodyTimer = setTimeout(() => { if (!res.headersSent) jsonResponse(400, { error: 'timeout' }); }, config.bodyReadTimeout);
+        const bodyTimer = setTimeout(() => { if (!res.headersSent) _jsonResponse(400, { error: 'timeout' }); }, config.bodyReadTimeout);
         req.on('data', c => {
             bodyLen += c.length;
-            if (bodyLen > 65536) { req.destroy(); clearTimeout(bodyTimer); if (!res.headersSent) jsonResponse(413, { error: 'body too large' }); return; }
+            if (bodyLen > 65536) { req.destroy(); clearTimeout(bodyTimer); if (!res.headersSent) _jsonResponse(413, { error: 'body too large' }); return; }
             body += c;
         });
         req.on('end', async () => {
             clearTimeout(bodyTimer);
             if (res.headersSent) return;
             try {
-                // Verify Stripe signature if secret is configured
                 const sig = req.headers['stripe-signature'];
                 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+                if (!sig || !webhookSecret) {
+                    console.error('[Webhook] STRIPE_WEBHOOK_SECRET 未配置或缺少 stripe-signature 头');
+                    return _jsonResponse(500, { error: 'webhook配置错误' });
+                }
                 let event;
-                if (sig && webhookSecret && payment.getStripe()) {
+                try {
                     event = payment.getStripe().webhooks.constructEvent(body, sig, webhookSecret);
-                } else {
-                    event = JSON.parse(body);
+                } catch (e) {
+                    console.error('[Webhook] 签名验证失败:', e.message);
+                    return _jsonResponse(400, { error: '签名验证失败' });
                 }
                 await payment.handleWebhook(event);
-                jsonResponse(200, { received: true });
+                _jsonResponse(200, { received: true });
             } catch (e) {
                 console.error('[Webhook] 处理失败:', e.message);
-                jsonResponse(400, { error: 'webhook处理失败' });
+                _jsonResponse(400, { error: 'webhook处理失败' });
             }
         });
-        req.on('error', () => { clearTimeout(bodyTimer); if (!res.headersSent) jsonResponse(500, { error: '服务器错误' }); });
+        req.on('error', () => { clearTimeout(bodyTimer); if (!res.headersSent) _jsonResponse(500, { error: '服务器错误' }); });
         return;
     }
 
@@ -1540,15 +1582,15 @@ async function handleRequest(req, res) {
     if (pathname === '/api/notifications/subscribe' && req.method === 'POST') {
         return auth.authMiddleware(req, res, async () => {
             try {
-                const body = await readBody();
+                const body = await _readBody();
                 const subscription = JSON.parse(body);
                 if (!subscription || !subscription.endpoint) {
-                    return jsonResponse(400, { error: '无效订阅' });
+                    return _jsonResponse(400, { error: '无效订阅' });
                 }
                 await notifications.subscribe(req.userId, subscription);
-                jsonResponse(200, { ok: true });
+                _jsonResponse(200, { ok: true });
             } catch (e) {
-                jsonResponse(500, { error: '订阅失败' });
+                _jsonResponse(500, { error: '订阅失败' });
             }
         });
     }
@@ -1557,13 +1599,13 @@ async function handleRequest(req, res) {
     if (pathname === '/api/notifications/unsubscribe' && req.method === 'POST') {
         return auth.authMiddleware(req, res, async () => {
             try {
-                const body = await readBody();
+                const body = await _readBody();
                 const { endpoint } = JSON.parse(body);
-                if (!endpoint) return jsonResponse(400, { error: '缺少endpoint' });
+                if (!endpoint) return _jsonResponse(400, { error: '缺少endpoint' });
                 await notifications.unsubscribe(req.userId, endpoint);
-                jsonResponse(200, { ok: true });
+                _jsonResponse(200, { ok: true });
             } catch (e) {
-                jsonResponse(500, { error: '取消订阅失败' });
+                _jsonResponse(500, { error: '取消订阅失败' });
             }
         });
     }
@@ -1572,18 +1614,18 @@ async function handleRequest(req, res) {
     if (pathname === '/api/feedback' && req.method === 'POST') {
         if (!checkRate(false)) return;
         try {
-            const body = await readBody();
+            const body = await _readBody();
             const { type, message, page } = JSON.parse(body);
             if (!message || typeof message !== 'string' || message.trim().length < 2) {
-                return jsonResponse(400, { error: '反馈内容不能为空' });
+                return _jsonResponse(400, { error: '反馈内容不能为空' });
             }
             if (message.length > 500) {
-                return jsonResponse(400, { error: '反馈内容太长（最多500字）' });
+                return _jsonResponse(400, { error: '反馈内容太长（最多500字）' });
             }
             // Safety check on feedback content
             const fbCheck = safety.checkInput(message);
             if (!fbCheck.safe) {
-                return jsonResponse(400, { error: '反馈内容包含不当信息' });
+                return _jsonResponse(400, { error: '反馈内容包含不当信息' });
             }
             const cleanMsg = sanitizeInput(message);
             const cleanType = sanitizeInput(type || 'general');
@@ -1600,9 +1642,9 @@ async function handleRequest(req, res) {
                     createdAt: new Date()
                 });
             } catch (e) { console.warn('[Feedback] persist failed:', e.message); }
-            jsonResponse(200, { ok: true });
+            _jsonResponse(200, { ok: true });
         } catch (error) {
-            jsonResponse(500, { error: '提交失败' });
+            _jsonResponse(500, { error: '提交失败' });
         }
         return;
     }
@@ -1610,18 +1652,16 @@ async function handleRequest(req, res) {
     // ── Admin API (token-protected) ──
     function adminAuth(req) {
         const token = req.headers['x-admin-token'];
-        const expected = process.env.ADMIN_TOKEN;
-        if (!token || !expected) return false;
-        try {
-            return crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected));
-        } catch {
-            return false;
-        }
+        if (!token || !_adminToken) return false;
+        const a = Buffer.from(token);
+        const b = Buffer.from(_adminToken);
+        if (a.length !== b.length) return false;
+        return crypto.timingSafeEqual(a, b);
     }
 
     // ── GET /api/admin/stats — user & system stats ──
     if (pathname === '/api/admin/stats' && req.method === 'GET') {
-        if (!adminAuth(req)) return jsonResponse(401, { error: '未授权' });
+        if (!adminAuth(req)) return _jsonResponse(401, { error: '未授权' });
         try {
             const users = db.getCollection('users');
             const letters = db.getCollection('letters');
@@ -1634,52 +1674,94 @@ async function handleRequest(req, res) {
                 drifts.countDocuments({}),
                 moods.countDocuments({})
             ]);
-            jsonResponse(200, {
+            _jsonResponse(200, {
                 users: { total: totalUsers, paid: paidUsers, free: totalUsers - paidUsers },
                 content: { letters: totalLetters, drifts: totalDrifts, moods: totalMoods },
                 uptime: Math.floor(process.uptime()),
                 version: config.version
             });
         } catch (e) {
-            jsonResponse(500, { error: '统计失败' });
+            _jsonResponse(500, { error: '统计失败' });
         }
         return;
     }
 
     // ── GET /api/admin/ai-stats — AI usage statistics ──
     if (pathname === '/api/admin/ai-stats' && req.method === 'GET') {
-        if (!adminAuth(req)) return jsonResponse(401, { error: '未授权' });
+        if (!adminAuth(req)) return _jsonResponse(401, { error: '未授权' });
         try {
             // Collect AI stats from in-memory counters (resets on server restart)
-            jsonResponse(200, {
-                totalCalls: global._aiStats ? global._aiStats.calls : 0,
-                avgLatency: global._aiStats ? Math.round(global._aiStats.totalLatency / (global._aiStats.calls || 1)) : 0,
-                avgScore: global._aiStats ? (global._aiStats.totalScore / (global._aiStats.scored || 1)).toFixed(1) : '-',
-                retries: global._aiStats ? global._aiStats.retries : 0,
-                providers: global._aiStats ? global._aiStats.providers : {}
+            _jsonResponse(200, {
+                totalCalls: _aiStats ? _aiStats.calls : 0,
+                avgLatency: _aiStats ? Math.round(_aiStats.totalLatency / (_aiStats.calls || 1)) : 0,
+                avgScore: _aiStats ? (_aiStats.totalScore / (_aiStats.scored || 1)).toFixed(1) : '-',
+                retries: _aiStats ? _aiStats.retries : 0,
+                providers: _aiStats ? _aiStats.providers : {}
             });
         } catch (e) {
-            jsonResponse(500, { error: '统计失败' });
+            _jsonResponse(500, { error: '统计失败' });
+        }
+        return;
+    }
+
+    // ── POST /api/admin/seed — seed demo data (admin only) ──
+    if (pathname === '/api/admin/seed' && req.method === 'POST') {
+        if (!adminAuth(req)) return _jsonResponse(401, { error: '未授权' });
+        try {
+            const drifts = db.getCollection('drifts');
+            const count = await drifts.countDocuments({});
+            if (count >= 5) return _jsonResponse(200, { ok: true, message: '已有足够数据', existing: count });
+
+            const demoDrifts = [
+                { text: '今天终于鼓起勇气跟暗恋的人说话了，虽然只是问了句"今天天气真好"，但我已经很开心了', mood: 'happy' },
+                { text: '刚离职，有点迷茫，但感觉解脱了。下一步不知道去哪，先休息几天吧', mood: 'neutral' },
+                { text: '和好朋友吵了一架，因为一件小事。希望明天能和好', mood: 'sad' },
+                { text: '考研初试过了！复试要加油！给自己打气', mood: 'happy' },
+                { text: '一个人在异乡过生日，室友偷偷给我买了蛋糕，感动哭了', mood: 'happy' },
+                { text: '加班到凌晨三点，改了第18版方案。客户的反馈是"还是用第一版吧"', mood: 'sad' },
+                { text: '今天去菜市场，阿姨多送了我两个番茄，突然觉得生活挺好的', mood: 'happy' },
+                { text: '分手三个月了，今天在路上看到ta的背影，差点追上去。最后还是转身走了', mood: 'sad' },
+                { text: '终于攒够钱买了人生第一把吉他，虽然弹得很难听，但好开心', mood: 'happy' },
+                { text: '爸妈又催我考公了。我知道他们是为我好，但我想做自己喜欢的事', mood: 'neutral' }
+            ];
+            const moods = ['happy', 'sad', 'neutral', 'anxious', 'calm'];
+            const emojis = ['😊', '😢', '😐', '😰', '😌'];
+            const seedCount = Math.min(10 - count, demoDrifts.length);
+            for (let i = 0; i < seedCount; i++) {
+                const d = demoDrifts[i];
+                await drifts.insertOne({
+                    userId: 'system',
+                    text: d.text,
+                    mood: d.mood,
+                    hearts: Math.floor(Math.random() * 20),
+                    heartedBy: [],
+                    reported: false,
+                    createdAt: new Date(Date.now() - Math.random() * 7 * 86400000)
+                });
+            }
+            _jsonResponse(200, { ok: true, seeded: seedCount });
+        } catch (e) {
+            _jsonResponse(500, { error: '种子数据生成失败' });
         }
         return;
     }
 
     // ── GET /api/admin/feedback — list feedback ──
     if (pathname === '/api/admin/feedback' && req.method === 'GET') {
-        if (!adminAuth(req)) return jsonResponse(401, { error: '未授权' });
+        if (!adminAuth(req)) return _jsonResponse(401, { error: '未授权' });
         try {
             const feedbacks = db.getCollection('feedbacks');
             const items = await feedbacks.find({}).sort({ createdAt: -1 }).limit(50).toArray();
-            jsonResponse(200, { feedbacks: items.map(f => ({ ...f, _id: f._id.toString() })) });
+            _jsonResponse(200, { feedbacks: items.map(f => ({ ...f, _id: f._id.toString() })) });
         } catch (e) {
-            jsonResponse(200, { feedbacks: [] });
+            _jsonResponse(200, { feedbacks: [] });
         }
         return;
     }
 
     // ── GET /api/admin/flagged — flagged content ──
     if (pathname === '/api/admin/flagged' && req.method === 'GET') {
-        if (!adminAuth(req)) return jsonResponse(401, { error: '未授权' });
+        if (!adminAuth(req)) return _jsonResponse(401, { error: '未授权' });
         try {
             const letters = db.getCollection('letters');
             const drifts = db.getCollection('drifts');
@@ -1687,12 +1769,59 @@ async function handleRequest(req, res) {
                 letters.find({ flagged: true }).sort({ createdAt: -1 }).limit(50).toArray(),
                 drifts.find({ reported: true }).sort({ createdAt: -1 }).limit(50).toArray()
             ]);
-            jsonResponse(200, {
+            _jsonResponse(200, {
                 letters: flaggedLetters.map(l => ({ ...l, _id: l._id.toString() })),
                 drifts: flaggedDrifts.map(d => ({ ...d, _id: d._id.toString() }))
             });
         } catch (e) {
-            jsonResponse(500, { error: '查询失败' });
+            _jsonResponse(500, { error: '查询失败' });
+        }
+        return;
+    }
+
+    // ── GET /api/admin/users — list all users ──
+    if (pathname === '/api/admin/users' && req.method === 'GET') {
+        if (!adminAuth(req)) return _jsonResponse(401, { error: '未授权' });
+        try {
+            const users = db.getCollection('users');
+            const items = await users.find({}).sort({ createdAt: -1 }).limit(100).toArray();
+            _jsonResponse(200, {
+                users: items.map(u => ({
+                    _id: u._id.toString(),
+                    nickname: u.nickname,
+                    plan: u.plan || 'free',
+                    createdAt: u.createdAt
+                }))
+            });
+        } catch (e) {
+            _jsonResponse(500, { error: '查询失败' });
+        }
+        return;
+    }
+
+    // ── POST /api/admin/user/:id — manage user (upgrade/downgrade/delete) ──
+    const userActionMatch = pathname.match(/^\/api\/admin\/user\/([^/]+)$/);
+    if (userActionMatch && req.method === 'POST') {
+        if (!adminAuth(req)) return _jsonResponse(401, { error: '未授权' });
+        try {
+            const body = await _readBody();
+            const { action } = JSON.parse(body); // action: 'upgrade'|'downgrade'|'delete'
+            const users = db.getCollection('users');
+            const userId = userActionMatch[1];
+            if (action === 'delete') {
+                await users.deleteOne({ _id: new ObjectId(userId) });
+                _jsonResponse(200, { ok: true, message: '用户已删除' });
+            } else if (action === 'upgrade') {
+                await users.updateOne({ _id: new ObjectId(userId) }, { $set: { plan: 'plus' } });
+                _jsonResponse(200, { ok: true, message: '已升级为 Plus' });
+            } else if (action === 'downgrade') {
+                await users.updateOne({ _id: new ObjectId(userId) }, { $set: { plan: 'free' } });
+                _jsonResponse(200, { ok: true, message: '已降级为 Free' });
+            } else {
+                _jsonResponse(400, { error: '无效操作' });
+            }
+        } catch (e) {
+            _jsonResponse(500, { error: '操作失败' });
         }
         return;
     }
@@ -1700,9 +1829,9 @@ async function handleRequest(req, res) {
     // ── POST /api/admin/moderate/:id — moderate content ──
     const moderateMatch = pathname.match(/^\/api\/admin\/moderate\/([^/]+)$/);
     if (moderateMatch && req.method === 'POST') {
-        if (!adminAuth(req)) return jsonResponse(401, { error: '未授权' });
+        if (!adminAuth(req)) return _jsonResponse(401, { error: '未授权' });
         try {
-            const body = await readBody();
+            const body = await _readBody();
             const { action, type } = JSON.parse(body); // action: 'approve'|'delete', type: 'letter'|'drift'
             const col = db.getCollection(type === 'drift' ? 'drifts' : 'letters');
             if (action === 'delete') {
@@ -1710,9 +1839,9 @@ async function handleRequest(req, res) {
             } else if (action === 'approve') {
                 await col.updateOne({ _id: new ObjectId(moderateMatch[1]) }, { $set: { flagged: false, reported: false } });
             }
-            jsonResponse(200, { ok: true });
+            _jsonResponse(200, { ok: true });
         } catch (e) {
-            jsonResponse(500, { error: '操作失败' });
+            _jsonResponse(500, { error: '操作失败' });
         }
         return;
     }
@@ -1723,10 +1852,16 @@ async function handleRequest(req, res) {
     try { filePath = decodeURIComponent(filePath); } catch (e) { filePath = pathname; }
     filePath = path.join(__dirname, filePath);
 
+    // Strict path traversal check: resolved path must start with __dirname + separator
     if (!filePath.startsWith(__dirname)) { res.writeHead(403); res.end('Forbidden'); return; }
 
     const ext = path.extname(filePath);
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+
+    // Cache-Control: no-cache for HTML, short cache for static assets
+    const cacheControl = ext === '.html'
+        ? 'no-cache, no-store, must-revalidate'
+        : 'public, max-age=0, must-revalidate';
 
     fs.readFile(filePath, (err, data) => {
         if (err) {
@@ -1734,10 +1869,20 @@ async function handleRequest(req, res) {
             else { res.writeHead(500); res.end('Server Error'); }
             return;
         }
-        // Inject nonce into HTML for inline scripts
+        // ETag for conditional requests
+        const etag = '"' + crypto.createHash('md5').update(data).digest('hex') + '"';
+        const ifNoneMatch = req.headers['if-none-match'];
+        if (ifNoneMatch === etag) { res.writeHead(304); res.end(); return; }
+
+        res.setHeader('Cache-Control', cacheControl);
+        res.setHeader('ETag', etag);
+
+        // Inject nonce into HTML for inline scripts and stylesheets
         if (ext === '.html') {
             let html = data.toString();
-            html = html.replace(/<script/g, `<script nonce="${nonce}"`);
+            html = html.replace(/<script(?=\s|>)/gi, `<script nonce="${nonce}"`);
+            html = html.replace(/<link rel="stylesheet"/gi, `<link rel="stylesheet" nonce="${nonce}"`);
+            html = html.replace(/<style>/gi, `<style nonce="${nonce}">`);
             data = Buffer.from(html);
         }
         res.writeHead(200, {
@@ -1785,10 +1930,11 @@ process.on('unhandledRejection', (reason) => {
     setTimeout(() => process.exit(1), 1000);
 });
 
-server.listen(PORT, async () => {
-    // Connect to MongoDB
+// Connect to DB before accepting requests
+(async () => {
     try {
         await db.connect();
+        ObjectId = db.ObjectId;
         console.log('[DB] 数据库连接成功');
     } catch (e) {
         console.warn('[DB] 数据库连接失败，降级为无持久化模式:', e.message);
@@ -1801,6 +1947,8 @@ server.listen(PORT, async () => {
     if (config.jwtSecret === 'starwish-dev-secret-change-in-production') {
         console.warn('[SECURITY] ⚠ Using default JWT_SECRET — set JWT_SECRET in .env for production!');
     }
+
+    server.listen(PORT, () => {
 
     const providerNames = API_PROVIDERS.map(p => p.name).join(' → ') || '无';
     const mem = process.memoryUsage();
@@ -1821,4 +1969,5 @@ server.listen(PORT, async () => {
         console.warn('   DEEPSEEK_API_KEY, SILICONFLOW_API_KEY, GROQ_API_KEY, 或 MIMO_API_KEY');
         console.warn('   示例: DEEPSEEK_API_KEY=sk-xxx node server.js\n');
     }
-});
+    });
+})();

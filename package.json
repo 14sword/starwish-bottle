@@ -1,13 +1,13 @@
 {
   "name": "star-wish-bottle",
-  "version": "4.0.0",
+  "version": "4.5.0",
   "description": "星愿瓶 - 深夜情绪出口，把心事倒进瓶子，会有陌生人写信给你",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
     "test": "node tests/run.js",
-    "build": "mkdir -p www && cp index.html styles.css app.js api.js audio-engine.js user-system.js mood-tracker.js i18n.js sw.js manifest.json icon.svg www/",
+    "build": "mkdir -p www && cp index.html styles.css app.js api.js audio-engine.js user-system.js mood-tracker.js i18n.js sw.js manifest.json icon.svg www/ && cp -r core components services pages www/",
     "cap:init": "npx cap init star-wish-bottle com.starwish.bottle --web-dir www",
     "cap:add": "npx cap add android",
     "cap:sync": "npm run build && npx cap sync",

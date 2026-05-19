@@ -100,8 +100,12 @@ class AudioEngine {
 
         this.initialized = true;
 
-        // Generate high-quality samples in background
-        setTimeout(() => this.generateSamples(), 100);
+        // Generate high-quality samples when browser is idle
+        if (window.requestIdleCallback) {
+            requestIdleCallback(() => this.generateSamples(), { timeout: 500 });
+        } else {
+            setTimeout(() => this.generateSamples(), 100);
+        }
 
         // Pause audio when page is hidden (saves battery)
         this._onVisibilityChange = () => {
@@ -615,18 +619,20 @@ class AudioEngine {
         };
     }
 
-    stopRain() {
-        if (!this.rainNode) return;
-        const n = this.rainNode;
-        // Stop & disconnect all sources (now an array)
+    _stopAmbient(nodeRef, extraNodes) {
+        const n = this[nodeRef];
+        if (!n) return;
         const srcs = Array.isArray(n.src) ? n.src : [n.src];
         srcs.forEach(s => { try { s.stop(); } catch (e) {} try { s.disconnect(); } catch (e) {} });
-        // Disconnect all filter/gain nodes
-        [n.hp, n.lp, n.bp, n.peak, n.bodyGain, n.splashGain, n.tickGain,
-         n.lfo, n.lfoGain, n.ampLfo, n.ampLfoGain, n.panLfo, n.panLfoGain
-        ].forEach(node => { if (node) try { node.disconnect(); } catch (e) {} });
-        this.rainNode = null;
+        const nodes = [n.hp, n.lp, n.bp, n.peak, n.bodyGain, n.splashGain, n.tickGain,
+            n.subLp, n.subGain, n.gustLfo, n.gustLfoGain,
+            n.lfo, n.lfoGain, n.ampLfo, n.ampLfoGain, n.panLfo, n.panLfoGain
+        ].filter(Boolean);
+        nodes.forEach(node => { try { node.disconnect(); } catch (e) {} });
+        this[nodeRef] = null;
     }
+
+    stopRain() { this._stopAmbient('rainNode'); }
 
     startWind() {
         if (this.windNode) this.stopWind();
@@ -715,17 +721,7 @@ class AudioEngine {
         };
     }
 
-    stopWind() {
-        if (!this.windNode) return;
-        const n = this.windNode;
-        const srcs = Array.isArray(n.src) ? n.src : [n.src];
-        srcs.forEach(s => { try { s.stop(); } catch (e) {} try { s.disconnect(); } catch (e) {} });
-        [n.hp, n.bp, n.subLp, n.subGain, n.bodyGain,
-         n.lfo, n.lfoGain, n.gustLfo, n.gustLfoGain,
-         n.ampLfo, n.ampLfoGain, n.panLfo, n.panLfoGain
-        ].forEach(node => { if (node) try { node.disconnect(); } catch (e) {} });
-        this.windNode = null;
-    }
+    stopWind() { this._stopAmbient('windNode'); }
 
     // ═══════════════════════════════════════════
     // Scene Sound Effects

@@ -69,14 +69,21 @@ const I18n = (function() {
             'login.nickname_label': '你的昵称', 'login.nickname_placeholder': '给自己取个名字...',
             'login.btn': '进入星愿瓶', 'login.hint': '数据保存在本地，你的秘密很安全',
             'login.password_label': '密码', 'login.password_placeholder': '密码（可选，留空默认）',
+            'login.password_placeholder_required': '请输入密码', 'login.hint_password': '数据保存在本地，你的密码经过安全加密',
+            'onboard.password_label': '设置密码', 'onboard.password_placeholder': '设置密码（至少3位）',
             'profile.aria': '个人主页', 'profile.aria_back': '返回首页',
             'profile.letters_unit': '封信', 'profile.days_unit': '天',
             'profile.badge_nightowl': '夜猫子徽章', 'profile.btn_switch': '切换账号',
             'profile.btn_export': '导出备份', 'profile.btn_safety': '安全资源',
             'profile.btn_privacy': '隐私政策', 'profile.btn_feedback': '意见反馈',
             'profile.btn_logout': '退出登录', 'profile.btn_delete': '删除账号',
+            'profile.btn_change_password': '修改密码', 'profile.change_password_title': '修改密码',
+            'profile.pw_current_placeholder': '当前密码', 'profile.pw_new_placeholder': '新密码（至少3位）',
+            'profile.pw_confirm_placeholder': '确认新密码', 'profile.pw_error_current': '当前密码错误',
+            'profile.pw_error_short': '新密码至少3位', 'profile.pw_error_mismatch': '两次密码不一致',
+            'profile.pw_success': '密码修改成功', 'profile.pw_error_server': '修改失败，请重试',
             'profile.edit_nickname': '修改昵称', 'toast.nickname_taken': '昵称已被使用',
-            'profile.footer': '星愿瓶 v4.0.0 — 深夜情绪出口', 'profile.current': '<small>(当前)</small>',
+            'profile.footer': '星愿瓶 v4.4.1 — 深夜情绪出口', 'profile.current': '<small>(当前)</small>',
             'subscribe.aria': '会员订阅', 'subscribe.aria_back': '返回',
             'subscribe.title': '升级会员', 'subscribe.subtitle': '解锁无限信件和漂流瓶',
             'subscribe.plan_free': '免费版', 'subscribe.plan_always': '永久免费', 'subscribe.plan_lifetime': '一次购买 · 终身使用',
@@ -89,6 +96,8 @@ const I18n = (function() {
             'subscribe.note': '一次付费，永久使用。支付通过 Stripe 安全处理。',
             'subscribe.pay_unavailable': '支付暂不可用', 'subscribe.pay_error': '支付初始化失败，请稍后重试', 'subscribe.pay_cancelled': '支付已取消',
             'subscribe.upgrade_demo': '升级成功（演示模式）',
+            'plus.badge': '💎 Plus', 'plus.free': 'Free', 'plus.current': '已是 Plus ✓',
+            'plus.drift_unlimited': '♾️ 无限', 'plus.letter_unlimited': '无限',
             'safety.aria': '安全资源', 'safety.aria_back': '返回',
             'safety.title': '如果你需要帮助', 'safety.subtitle': '你不是一个人，这些电话随时可以打',
             'safety.line_1': '全国24小时心理热线', 'safety.line_2': '北京心理危机研究与干预中心',
@@ -106,7 +115,7 @@ const I18n = (function() {
             'modal.switch_title': '切换账号', 'modal.switch_aria': '切换账号',
             'modal.delete_title': '删除账号', 'modal.delete_aria': '删除账号',
             'modal.delete_desc': '此操作不可恢复。你的心事、心情记录、对话历史将全部删除。',
-            'modal.cancel': '取消', 'modal.confirm_delete': '确认删除',
+            'modal.cancel': '取消', 'modal.enter': '进入', 'modal.confirm': '确认', 'modal.confirm_delete': '确认删除',
             'modal.confirm_logout': '确定要退出登录吗？', 'modal.confirm_delete_letter': '确定要删除这封信吗？',
             'modal.feedback_prompt': '请描述你的建议或遇到的问题（2-500字）：',
             'toast.saved': '已收进信箱', 'toast.save_fail': '保存失败，请重试',
@@ -118,6 +127,7 @@ const I18n = (function() {
             'toast.image_saved': '图片已保存', 'toast.image_fail': '保存失败，请截屏分享',
             'toast.exported': '数据已导出', 'toast.only_one': '只有一个账号',
             'toast.switched': '已切换到 {{name}}', 'toast.not_logged_in': '请先登录',
+            'toast.need_server_login': '请先登录服务器账号', 'toast.session_expired': '登录已过期，请重新登录',
             'toast.backup_exported': '已导出备份文件', 'toast.feedback_thanks': '感谢你的反馈！',
             'toast.feedback_fail': '提交失败，请稍后再试', 'toast.account_deleted': '账号已删除',
             'toast.offline': '网络已断开，数据将保存在本地', 'toast.online': '网络已恢复',
@@ -133,7 +143,7 @@ const I18n = (function() {
             'time.hint_3': '你一直在努力呢', 'time.hint_4': '想被温柔对待，对吧', 'time.hint_5': '今晚想聊点什么',
             'error.timeout': '等待超时了，再试一次吧', 'error.server': '抱歉，服务器出了点问题，再试一次吧',
             'error.request': '请求失败', 'error.thinking': '嗯，我在想怎么回你…',
-            'error.network': '网络好像不太稳定，稍后再试试吧', 'error.general': '嗯，出了点小状况，再试一次吧',
+            'error.network': '网络好像不太稳定，稍后再试试吧', 'error.offline': '网络离线', 'error.general': '嗯，出了点小状况，再试一次吧',
             'error.offline_bar': '当前处于离线状态',
             'misc.exported': '已导出', 'misc.export_backup': '导出备份',
             'misc.canvas_from': '来自某个深夜的陌生人', 'misc.canvas_brand': '星愿瓶',
@@ -204,14 +214,21 @@ const I18n = (function() {
             'login.nickname_label': 'Your nickname', 'login.nickname_placeholder': 'Pick a name...',
             'login.btn': 'Enter', 'login.hint': 'Data stays on your device, your secrets are safe',
             'login.password_label': 'Password', 'login.password_placeholder': 'Password (optional, leave blank)',
+            'login.password_placeholder_required': 'Enter your password', 'login.hint_password': 'Data stays on your device, passwords are securely hashed',
+            'onboard.password_label': 'Set password', 'onboard.password_placeholder': 'Set a password (min 3 characters)',
             'profile.aria': 'Profile', 'profile.aria_back': 'Back to home',
             'profile.letters_unit': ' letters', 'profile.days_unit': ' days',
             'profile.badge_nightowl': 'Night Owl Badge', 'profile.btn_switch': 'Switch account',
             'profile.btn_export': 'Export backup', 'profile.btn_safety': 'Safety resources',
             'profile.btn_privacy': 'Privacy policy', 'profile.btn_feedback': 'Feedback',
             'profile.btn_logout': 'Log out', 'profile.btn_delete': 'Delete account',
+            'profile.btn_change_password': 'Change password', 'profile.change_password_title': 'Change Password',
+            'profile.pw_current_placeholder': 'Current password', 'profile.pw_new_placeholder': 'New password (min 3 characters)',
+            'profile.pw_confirm_placeholder': 'Confirm new password', 'profile.pw_error_current': 'Current password is incorrect',
+            'profile.pw_error_short': 'New password must be at least 3 characters', 'profile.pw_error_mismatch': 'Passwords do not match',
+            'profile.pw_success': 'Password changed successfully', 'profile.pw_error_server': 'Change failed, please retry',
             'profile.edit_nickname': 'Edit nickname', 'toast.nickname_taken': 'Nickname already taken',
-            'profile.footer': 'Star Wish Bottle v4.0.0 — Late-night emotional outlet', 'profile.current': '<small>(current)</small>',
+            'profile.footer': 'Star Wish Bottle v4.4.1 — Late-night emotional outlet', 'profile.current': '<small>(current)</small>',
             'subscribe.aria': 'Membership', 'subscribe.aria_back': 'Back',
             'subscribe.title': 'Upgrade Membership', 'subscribe.subtitle': 'Unlock unlimited letters and drift bottles',
             'subscribe.plan_free': 'Free', 'subscribe.plan_always': 'Free forever', 'subscribe.plan_lifetime': 'One-time · Lifetime',
@@ -224,6 +241,8 @@ const I18n = (function() {
             'subscribe.note': 'One payment, forever yours. Payments securely processed via Stripe.',
             'subscribe.pay_unavailable': 'Payment unavailable', 'subscribe.pay_error': 'Payment failed, please try again', 'subscribe.pay_cancelled': 'Payment cancelled',
             'subscribe.upgrade_demo': 'Upgraded (demo mode)',
+            'plus.badge': '💎 Plus', 'plus.free': 'Free', 'plus.current': 'Plus Active ✓',
+            'plus.drift_unlimited': '♾️ Unlimited', 'plus.letter_unlimited': 'Unlimited',
             'safety.aria': 'Safety resources', 'safety.aria_back': 'Back',
             'safety.title': 'If you need help', 'safety.subtitle': "You're not alone. These lines are always available",
             'safety.line_1': 'National 24h Mental Health Hotline', 'safety.line_2': 'Beijing Psychological Crisis Center',
@@ -241,7 +260,7 @@ const I18n = (function() {
             'modal.switch_title': 'Switch Account', 'modal.switch_aria': 'Switch Account',
             'modal.delete_title': 'Delete Account', 'modal.delete_aria': 'Delete Account',
             'modal.delete_desc': 'This cannot be undone. All your data will be permanently deleted.',
-            'modal.cancel': 'Cancel', 'modal.confirm_delete': 'Confirm delete',
+            'modal.cancel': 'Cancel', 'modal.enter': 'Enter', 'modal.confirm': 'Confirm', 'modal.confirm_delete': 'Confirm delete',
             'modal.confirm_logout': 'Are you sure you want to log out?', 'modal.confirm_delete_letter': 'Delete this letter?',
             'modal.feedback_prompt': 'Describe your suggestion or issue (2-500 chars):',
             'toast.saved': 'Saved to mailbox', 'toast.save_fail': 'Save failed, please retry',
@@ -253,6 +272,7 @@ const I18n = (function() {
             'toast.image_saved': 'Image saved', 'toast.image_fail': 'Save failed, please screenshot',
             'toast.exported': 'Data exported', 'toast.only_one': 'Only one account',
             'toast.switched': 'Switched to {{name}}', 'toast.not_logged_in': 'Please log in first',
+            'toast.need_server_login': 'Please login to your server account', 'toast.session_expired': 'Session expired, please login again',
             'toast.backup_exported': 'Backup exported', 'toast.feedback_thanks': 'Thank you for your feedback!',
             'toast.feedback_fail': 'Submission failed, please retry', 'toast.account_deleted': 'Account deleted',
             'toast.offline': 'You are offline. Data saved locally.', 'toast.online': 'Back online',
@@ -269,7 +289,7 @@ const I18n = (function() {
             'time.hint_5': 'What would you like to talk about tonight?',
             'error.timeout': 'Timed out, try again', 'error.server': 'Server issue, try again',
             'error.request': 'Request failed', 'error.thinking': 'Hmm, thinking of a reply…',
-            'error.network': 'Network unstable, try again later', 'error.general': 'Something went wrong, try again',
+            'error.network': 'Network unstable, try again later', 'error.offline': 'Network offline', 'error.general': 'Something went wrong, try again',
             'error.offline_bar': 'You are currently offline',
             'misc.exported': 'Exported', 'misc.export_backup': 'Export backup',
             'misc.canvas_from': 'From a late-night stranger', 'misc.canvas_brand': 'Star Wish Bottle',
@@ -339,13 +359,20 @@ const I18n = (function() {
             'login.nickname_label': 'ニックネーム', 'login.nickname_placeholder': '名前をつけて...',
             'login.btn': '入る', 'login.hint': 'データはデバイスに保存、秘密は安全',
             'login.password_label': 'パスワード', 'login.password_placeholder': 'パスワード（任意、空欄でOK）',
+            'login.password_placeholder_required': 'パスワードを入力', 'login.hint_password': 'データはデバイスに保存、パスワードは安全に暗号化',
+            'onboard.password_label': 'パスワード設定', 'onboard.password_placeholder': 'パスワード設定（3文字以上）',
             'profile.aria': 'プロフィール', 'profile.aria_back': 'ホームへ',
             'profile.letters_unit': '通', 'profile.days_unit': '日',
             'profile.badge_nightowl': '夜型バッジ', 'profile.btn_switch': 'アカウント切替',
             'profile.btn_export': 'バックアップ', 'profile.btn_safety': '安全リソース',
             'profile.btn_privacy': 'プライバシー', 'profile.btn_feedback': 'フィードバック',
             'profile.btn_logout': 'ログアウト', 'profile.btn_delete': 'アカウント削除',
-            'profile.footer': '星の願い瓶 v4.0.0 — 深夜の感情出口', 'profile.current': '<small>(現在)</small>',
+            'profile.btn_change_password': 'パスワード変更', 'profile.change_password_title': 'パスワード変更',
+            'profile.pw_current_placeholder': '現在のパスワード', 'profile.pw_new_placeholder': '新しいパスワード（3文字以上）',
+            'profile.pw_confirm_placeholder': '新しいパスワードを確認', 'profile.pw_error_current': '現在のパスワードが正しくありません',
+            'profile.pw_error_short': '新しいパスワードは3文字以上', 'profile.pw_error_mismatch': 'パスワードが一致しません',
+            'profile.pw_success': 'パスワード変更完了', 'profile.pw_error_server': '変更失敗、再試行してください',
+            'profile.footer': '星の願い瓶 v4.4.1 — 深夜の感情出口', 'profile.current': '<small>(現在)</small>',
             'subscribe.aria': 'メンバーシップ', 'subscribe.aria_back': '戻る',
             'subscribe.title': 'メンバーシップをアップグレード', 'subscribe.subtitle': '無制限の手紙と漂流瓶を解放',
             'subscribe.plan_free': '無料', 'subscribe.plan_always': '永久無料', 'subscribe.plan_lifetime': '一回払い · 永久利用',
@@ -358,6 +385,8 @@ const I18n = (function() {
             'subscribe.note': '一回払い、永久利用。支払いはStripeで安全に処理。',
             'subscribe.pay_unavailable': 'お支払いは現在利用できません', 'subscribe.pay_error': 'お支払いの初期化に失敗しました', 'subscribe.pay_cancelled': 'お支払いがキャンセルされました',
             'subscribe.upgrade_demo': 'アップグレード成功（デモモード）',
+            'plus.badge': '💎 Plus', 'plus.free': 'Free', 'plus.current': 'Plus有効 ✓',
+            'plus.drift_unlimited': '♾️ 無制限', 'plus.letter_unlimited': '無制限',
             'safety.aria': '安全リソース', 'safety.aria_back': '戻る',
             'safety.title': '助けが必要なら', 'safety.subtitle': '一人じゃない。いつでも連絡できる',
             'safety.line_1': '24時間メンタルヘルス相談', 'safety.line_2': '北京心理危機研究センター',
@@ -375,7 +404,7 @@ const I18n = (function() {
             'modal.switch_title': 'アカウント切替', 'modal.switch_aria': 'アカウント切替',
             'modal.delete_title': 'アカウント削除', 'modal.delete_aria': 'アカウント削除',
             'modal.delete_desc': '元に戻せません。すべてのデータが削除されます。',
-            'modal.cancel': 'キャンセル', 'modal.confirm_delete': '削除する',
+            'modal.cancel': 'キャンセル', 'modal.enter': '入る', 'modal.confirm': '確認', 'modal.confirm_delete': '削除する',
             'modal.confirm_logout': 'ログアウトしますか？', 'modal.confirm_delete_letter': 'この手紙を削除しますか？',
             'modal.feedback_prompt': '提案や問題を説明（2-500文字）：',
             'toast.saved': '信箱に保存', 'toast.save_fail': '保存失敗',
@@ -387,7 +416,7 @@ const I18n = (function() {
             'toast.deleted': '削除済み', 'toast.image_saved': '画像保存済み',
             'toast.image_fail': '保存失敗、スクショで共有', 'toast.exported': 'データエクスポート済み',
             'toast.only_one': 'アカウントは1つだけ', 'toast.switched': '{{name}}に切替',
-            'toast.not_logged_in': '先にログイン', 'toast.backup_exported': 'バックアップエクスポート済み',
+            'toast.not_logged_in': '先にログイン', 'toast.need_server_login': 'サーバーアカウントにログインしてください', 'toast.session_expired': 'セッション期限切れ、再ログインしてください', 'toast.backup_exported': 'バックアップエクスポート済み',
             'toast.feedback_thanks': 'フィードバックありがとうございます！',
             'toast.feedback_fail': '送信失敗', 'toast.account_deleted': 'アカウント削除済み',
             'toast.offline': 'オフライン、データはローカル保存', 'toast.online': 'オンライン復帰',
@@ -403,7 +432,7 @@ const I18n = (function() {
             'time.hint_5': '今夜何を話したい？',
             'error.timeout': 'タイムアウト、再試行', 'error.server': 'サーバーエラー、再試行',
             'error.request': 'リクエスト失敗', 'error.thinking': '返事を考え中…',
-            'error.network': 'ネット不安定、後で再試行', 'error.general': 'エラー発生、再試行',
+            'error.network': 'ネット不安定、後で再試行', 'error.offline': 'ネットワークオフライン', 'error.general': 'エラー発生、再試行',
             'error.offline_bar': 'オフライン中',
             'misc.exported': 'エクスポート済み', 'misc.export_backup': 'バックアップ',
             'misc.canvas_from': '夜更かしの見知らぬ人から', 'misc.canvas_brand': '星の願い瓶',
@@ -479,13 +508,20 @@ const I18n = (function() {
             'login.nickname_label': '닉네임', 'login.nickname_placeholder': '이름을 정해요...',
             'login.btn': '입장', 'login.hint': '데이터는 기기에 저장, 비밀은 안전',
             'login.password_label': '비밀번호', 'login.password_placeholder': '비밀번호 (선택, 비워두면 기본값)',
+            'login.password_placeholder_required': '비밀번호를 입력하세요', 'login.hint_password': '데이터는 기기에 저장, 비밀번호는 안전하게 암호화됩니다',
+            'onboard.password_label': '비밀번호 설정', 'onboard.password_placeholder': '비밀번호 설정 (최소 3자)',
             'profile.aria': '프로필', 'profile.aria_back': '홈으로',
             'profile.letters_unit': '통', 'profile.days_unit': '일',
             'profile.badge_nightowl': '밤형 뱃지', 'profile.btn_switch': '계정 전환',
             'profile.btn_export': '백업', 'profile.btn_safety': '안전 리소스',
             'profile.btn_privacy': '개인정보처리방침', 'profile.btn_feedback': '피드백',
             'profile.btn_logout': '로그아웃', 'profile.btn_delete': '계정 삭제',
-            'profile.footer': '별의 소원 병 v4.0.0 — 심야 감정 출구', 'profile.current': '<small>(현재)</small>',
+            'profile.btn_change_password': '비밀번호 변경', 'profile.change_password_title': '비밀번호 변경',
+            'profile.pw_current_placeholder': '현재 비밀번호', 'profile.pw_new_placeholder': '새 비밀번호 (최소 3자)',
+            'profile.pw_confirm_placeholder': '새 비밀번호 확인', 'profile.pw_error_current': '현재 비밀번호가 올바르지 않습니다',
+            'profile.pw_error_short': '새 비밀번호는 최소 3자 이상', 'profile.pw_error_mismatch': '비밀번호가 일치하지 않습니다',
+            'profile.pw_success': '비밀번호 변경 완료', 'profile.pw_error_server': '변경 실패, 다시 시도하세요',
+            'profile.footer': '별의 소원 병 v4.4.1 — 심야 감정 출구', 'profile.current': '<small>(현재)</small>',
             'subscribe.aria': '멤버십', 'subscribe.aria_back': '뒤로',
             'subscribe.title': '멤버십 업그레이드', 'subscribe.subtitle': '무제한 편지와 드리프트 병 해제',
             'subscribe.plan_free': '무료', 'subscribe.plan_always': '영구 무료', 'subscribe.plan_lifetime': '일회 결제 · 평생 이용',
@@ -498,6 +534,8 @@ const I18n = (function() {
             'subscribe.note': '일회 결제, 평생 이용. Stripe로 안전하게 처리.',
             'subscribe.pay_unavailable': '결제를 사용할 수 없습니다', 'subscribe.pay_error': '결제 초기화 실패', 'subscribe.pay_cancelled': '결제가 취소되었습니다',
             'subscribe.upgrade_demo': '업그레이드 성공 (데모 모드)',
+            'plus.badge': '💎 Plus', 'plus.free': 'Free', 'plus.current': 'Plus 활성 ✓',
+            'plus.drift_unlimited': '♾️ 무제한', 'plus.letter_unlimited': '무제한',
             'safety.aria': '안전 리소스', 'safety.aria_back': '뒤로',
             'safety.title': '도움이 필요하다면', 'safety.subtitle': '혼자가 아닙요. 언제든 연락하세요',
             'safety.line_1': '24시간 멘탈헬스 상담', 'safety.line_2': '베이징 심리위기센터',
@@ -515,7 +553,7 @@ const I18n = (function() {
             'modal.switch_title': '계정 전환', 'modal.switch_aria': '계정 전환',
             'modal.delete_title': '계정 삭제', 'modal.delete_aria': '계정 삭제',
             'modal.delete_desc': '되돌릴 수 없습니다. 모든 데이터가 영구 삭제됩니다.',
-            'modal.cancel': '취소', 'modal.confirm_delete': '삭제 확인',
+            'modal.cancel': '취소', 'modal.enter': '입장', 'modal.confirm': '확인', 'modal.confirm_delete': '삭제 확인',
             'modal.confirm_logout': '로그아웃하시겠습니까?', 'modal.confirm_delete_letter': '이 편지를 삭제하시겠습니까?',
             'modal.feedback_prompt': '제안이나 문제를 설명 (2-500자):',
             'toast.saved': '우편함에 저장', 'toast.save_fail': '저장 실패',
@@ -527,7 +565,7 @@ const I18n = (function() {
             'toast.deleted': '삭제됨', 'toast.image_saved': '이미지 저장됨',
             'toast.image_fail': '저장 실패, 스크린샷으로 공유', 'toast.exported': '데이터 내보내기 완료',
             'toast.only_one': '계정이 하나뿐', 'toast.switched': '{{name}}(으)로 전환',
-            'toast.not_logged_in': '먼저 로그인', 'toast.backup_exported': '백업 내보내기 완료',
+            'toast.not_logged_in': '먼저 로그인', 'toast.need_server_login': '서버 계정에 로그인하세요', 'toast.session_expired': '세션 만료, 다시 로그인하세요', 'toast.backup_exported': '백업 내보내기 완료',
             'toast.feedback_thanks': '피드백 감사합니다!', 'toast.feedback_fail': '제출 실패',
             'toast.account_deleted': '계정 삭제됨', 'toast.offline': '오프라인, 로컬 저장',
             'toast.online': '온라인 복귀', 'toast.error_refresh': '문제 발생, 새로고침',
@@ -542,7 +580,7 @@ const I18n = (function() {
             'time.hint_5': '오늘 밤 뭘 이야기하고 싶어요?',
             'error.timeout': '시간 초과, 재시도', 'error.server': '서버 오류, 재시도',
             'error.request': '요청 실패', 'error.thinking': '답변 생각 중…',
-            'error.network': '네트워크 불안정, 나중에 시도', 'error.general': '문제 발생, 재시도',
+            'error.network': '네트워크 불안정, 나중에 시도', 'error.offline': '네트워크 오프라인', 'error.general': '문제 발생, 재시도',
             'error.offline_bar': '현재 오프라인',
             'misc.exported': '내보내기 완료', 'misc.export_backup': '백업',
             'misc.canvas_from': '밤새운 타인으로부터', 'misc.canvas_brand': '별의 소원 병',
@@ -618,13 +656,20 @@ const I18n = (function() {
             'login.nickname_label': 'Apodo', 'login.nickname_placeholder': 'Pon un nombre...',
             'login.btn': 'Entrar', 'login.hint': 'Los datos se guardan localmente',
             'login.password_label': 'Contraseña', 'login.password_placeholder': 'Contraseña (opcional, dejar vacío)',
+            'login.password_placeholder_required': 'Ingresa tu contraseña', 'login.hint_password': 'Los datos se guardan localmente, las contraseñas se cifran de forma segura',
+            'onboard.password_label': 'Establecer contraseña', 'onboard.password_placeholder': 'Establecer contraseña (mínimo 3 caracteres)',
             'profile.aria': 'Perfil', 'profile.aria_back': 'Volver',
             'profile.letters_unit': ' cartas', 'profile.days_unit': ' días',
             'profile.badge_nightowl': 'Noctámbulo', 'profile.btn_switch': 'Cambiar cuenta',
             'profile.btn_export': 'Exportar', 'profile.btn_safety': 'Recursos de seguridad',
             'profile.btn_privacy': 'Privacidad', 'profile.btn_feedback': 'Comentarios',
             'profile.btn_logout': 'Salir', 'profile.btn_delete': 'Eliminar cuenta',
-            'profile.footer': 'Botella de Deseos v4.0.0 — Salida emocional nocturna', 'profile.current': '<small>(actual)</small>',
+            'profile.btn_change_password': 'Cambiar contraseña', 'profile.change_password_title': 'Cambiar Contraseña',
+            'profile.pw_current_placeholder': 'Contraseña actual', 'profile.pw_new_placeholder': 'Nueva contraseña (mínimo 3 caracteres)',
+            'profile.pw_confirm_placeholder': 'Confirmar nueva contraseña', 'profile.pw_error_current': 'La contraseña actual es incorrecta',
+            'profile.pw_error_short': 'La nueva contraseña debe tener al menos 3 caracteres', 'profile.pw_error_mismatch': 'Las contraseñas no coinciden',
+            'profile.pw_success': 'Contraseña cambiada correctamente', 'profile.pw_error_server': 'Error al cambiar, inténtalo de nuevo',
+            'profile.footer': 'Botella de Deseos v4.4.1 — Salida emocional nocturna', 'profile.current': '<small>(actual)</small>',
             'subscribe.aria': 'Membresía', 'subscribe.aria_back': 'Volver',
             'subscribe.title': 'Mejorar membresía', 'subscribe.subtitle': 'Desbloquea cartas y botellas ilimitadas',
             'subscribe.plan_free': 'Gratis', 'subscribe.plan_always': 'Gratis para siempre', 'subscribe.plan_lifetime': 'Pago único · De por vida',
@@ -637,6 +682,8 @@ const I18n = (function() {
             'subscribe.note': 'Un pago, uso de por vida. Pagos seguros via Stripe.',
             'subscribe.pay_unavailable': 'Pago no disponible', 'subscribe.pay_error': 'Error al inicializar el pago', 'subscribe.pay_cancelled': 'Pago cancelado',
             'subscribe.upgrade_demo': 'Actualizado (modo demo)',
+            'plus.badge': '💎 Plus', 'plus.free': 'Free', 'plus.current': 'Plus Activo ✓',
+            'plus.drift_unlimited': '♾️ Ilimitado', 'plus.letter_unlimited': 'Ilimitado',
             'safety.aria': 'Recursos', 'safety.aria_back': 'Volver',
             'safety.title': 'Si necesitas ayuda', 'safety.subtitle': 'No estás solo. Estas líneas están disponibles',
             'safety.line_1': 'Línea 24h de salud mental', 'safety.line_2': 'Centro de crisis de Beijing',
@@ -654,7 +701,7 @@ const I18n = (function() {
             'modal.switch_title': 'Cambiar cuenta', 'modal.switch_aria': 'Cambiar cuenta',
             'modal.delete_title': 'Eliminar cuenta', 'modal.delete_aria': 'Eliminar cuenta',
             'modal.delete_desc': 'No se puede deshacer. Todos los datos se eliminarán.',
-            'modal.cancel': 'Cancelar', 'modal.confirm_delete': 'Confirmar',
+            'modal.cancel': 'Cancelar', 'modal.enter': 'Entrar', 'modal.confirm': 'Confirmar', 'modal.confirm_delete': 'Confirmar',
             'modal.confirm_logout': '¿Salir?', 'modal.confirm_delete_letter': '¿Eliminar carta?',
             'modal.feedback_prompt': 'Describe tu sugerencia (2-500 caracteres):',
             'toast.saved': 'Guardado', 'toast.save_fail': 'Error al guardar',
@@ -666,7 +713,7 @@ const I18n = (function() {
             'toast.deleted': 'Eliminado', 'toast.image_saved': 'Imagen guardada',
             'toast.image_fail': 'Error, captura de pantalla', 'toast.exported': 'Datos exportados',
             'toast.only_one': 'Solo hay una cuenta', 'toast.switched': 'Cambiado a {{name}}',
-            'toast.not_logged_in': 'Inicia sesión primero', 'toast.backup_exported': 'Backup exportado',
+            'toast.not_logged_in': 'Inicia sesión primero', 'toast.need_server_login': 'Inicia sesión en tu cuenta del servidor', 'toast.session_expired': 'Sesión expirada, inicia sesión de nuevo', 'toast.backup_exported': 'Backup exportado',
             'toast.feedback_thanks': '¡Gracias!', 'toast.feedback_fail': 'Error al enviar',
             'toast.account_deleted': 'Cuenta eliminada', 'toast.offline': 'Sin conexión, guardado local',
             'toast.online': 'Conexión restaurada', 'toast.error_refresh': 'Error, actualiza',
@@ -681,7 +728,7 @@ const I18n = (function() {
             'time.hint_5': '¿Qué quieres charlar esta noche?',
             'error.timeout': 'Tiempo agotado', 'error.server': 'Error del servidor',
             'error.request': 'Error de solicitud', 'error.thinking': 'Pensando…',
-            'error.network': 'Red inestable', 'error.general': 'Algo salió mal',
+            'error.network': 'Red inestable', 'error.offline': 'Sin conexión', 'error.general': 'Algo salió mal',
             'error.offline_bar': 'Sin conexión',
             'misc.exported': 'Exportado', 'misc.export_backup': 'Backup',
             'misc.canvas_from': 'De un desconocido nocturno', 'misc.canvas_brand': 'Botella de Deseos',
@@ -757,13 +804,20 @@ const I18n = (function() {
             'login.nickname_label': 'Pseudo', 'login.nickname_placeholder': 'Choisis un nom...',
             'login.btn': 'Entrer', 'login.hint': 'Les données restent sur ton appareil',
             'login.password_label': 'Mot de passe', 'login.password_placeholder': 'Mot de passe (optionnel, laisser vide)',
+            'login.password_placeholder_required': 'Entrez votre mot de passe', 'login.hint_password': 'Les données restent sur ton appareil, les mots de passe sont chiffrés',
+            'onboard.password_label': 'Définir un mot de passe', 'onboard.password_placeholder': 'Définir un mot de passe (3 caractères min)',
             'profile.aria': 'Profil', 'profile.aria_back': 'Retour',
             'profile.letters_unit': ' lettres', 'profile.days_unit': ' jours',
             'profile.badge_nightowl': 'Noctambule', 'profile.btn_switch': 'Changer de compte',
             'profile.btn_export': 'Exporter', 'profile.btn_safety': 'Ressources sécurité',
             'profile.btn_privacy': 'Confidentialité', 'profile.btn_feedback': 'Avis',
             'profile.btn_logout': 'Déconnexion', 'profile.btn_delete': 'Supprimer le compte',
-            'profile.footer': 'Bouteille de Vœux v4.0.0 — Sortie émotionnelle nocturne', 'profile.current': '<small>(actuel)</small>',
+            'profile.btn_change_password': 'Changer le mot de passe', 'profile.change_password_title': 'Changer le Mot de Passe',
+            'profile.pw_current_placeholder': 'Mot de passe actuel', 'profile.pw_new_placeholder': 'Nouveau mot de passe (3 caractères min)',
+            'profile.pw_confirm_placeholder': 'Confirmer le nouveau mot de passe', 'profile.pw_error_current': 'Le mot de passe actuel est incorrect',
+            'profile.pw_error_short': 'Le nouveau mot de passe doit faire au moins 3 caractères', 'profile.pw_error_mismatch': 'Les mots de passe ne correspondent pas',
+            'profile.pw_success': 'Mot de passe changé avec succès', 'profile.pw_error_server': 'Échec, veuillez réessayer',
+            'profile.footer': 'Bouteille de Vœux v4.4.1 — Sortie émotionnelle nocturne', 'profile.current': '<small>(actuel)</small>',
             'subscribe.aria': 'Adhésion', 'subscribe.aria_back': 'Retour',
             'subscribe.title': 'Passer au premium', 'subscribe.subtitle': 'Débloquez les lettres et bouteilles illimitées',
             'subscribe.plan_free': 'Gratuit', 'subscribe.plan_always': 'Gratuit pour toujours', 'subscribe.plan_lifetime': 'Paiement unique · À vie',
@@ -776,6 +830,8 @@ const I18n = (function() {
             'subscribe.note': 'Un seul paiement, usage à vie. Paiements sécurisés via Stripe.',
             'subscribe.pay_unavailable': 'Paiement indisponible', 'subscribe.pay_error': 'Échec de l\'initialisation du paiement', 'subscribe.pay_cancelled': 'Paiement annulé',
             'subscribe.upgrade_demo': 'Mis à niveau (mode démo)',
+            'plus.badge': '💎 Plus', 'plus.free': 'Free', 'plus.current': 'Plus Actif ✓',
+            'plus.drift_unlimited': '♾️ Illimité', 'plus.letter_unlimited': 'Illimité',
             'safety.aria': 'Ressources', 'safety.aria_back': 'Retour',
             'safety.title': 'Si tu as besoin d\'aide', 'safety.subtitle': 'Tu n\'es pas seul. Ces lignes sont disponibles',
             'safety.line_1': 'Ligne 24h santé mentale', 'safety.line_2': 'Centre de crise de Beijing',
@@ -793,7 +849,7 @@ const I18n = (function() {
             'modal.switch_title': 'Changer de compte', 'modal.switch_aria': 'Changer de compte',
             'modal.delete_title': 'Supprimer le compte', 'modal.delete_aria': 'Supprimer le compte',
             'modal.delete_desc': 'Irréversible. Toutes les données seront supprimées.',
-            'modal.cancel': 'Annuler', 'modal.confirm_delete': 'Confirmer',
+            'modal.cancel': 'Annuler', 'modal.enter': 'Entrer', 'modal.confirm': 'Confirmer', 'modal.confirm_delete': 'Confirmer',
             'modal.confirm_logout': 'Se déconnecter?', 'modal.confirm_delete_letter': 'Supprimer la lettre?',
             'modal.feedback_prompt': 'Décris ta suggestion (2-500 caractères):',
             'toast.saved': 'Sauvegardé', 'toast.save_fail': 'Erreur de sauvegarde',
@@ -805,7 +861,7 @@ const I18n = (function() {
             'toast.deleted': 'Supprimé', 'toast.image_saved': 'Image sauvegardée',
             'toast.image_fail': 'Erreur, capture d\'écran', 'toast.exported': 'Données exportées',
             'toast.only_one': 'Un seul compte', 'toast.switched': 'Basculé sur {{name}}',
-            'toast.not_logged_in': 'Connecte-toi d\'abord', 'toast.backup_exported': 'Backup exporté',
+            'toast.not_logged_in': 'Connecte-toi d\'abord', 'toast.need_server_login': 'Connecte-toi à ton compte serveur', 'toast.session_expired': 'Session expirée, reconnecte-toi', 'toast.backup_exported': 'Backup exporté',
             'toast.feedback_thanks': 'Merci!', 'toast.feedback_fail': 'Erreur d\'envoi',
             'toast.account_deleted': 'Compte supprimé', 'toast.offline': 'Hors ligne, sauvegarde locale',
             'toast.online': 'Connexion rétablie', 'toast.error_refresh': 'Erreur, actualise',
@@ -820,7 +876,7 @@ const I18n = (function() {
             'time.hint_5': 'De quoi veux-tu parler ce soir?',
             'error.timeout': 'Délai dépassé', 'error.server': 'Erreur serveur',
             'error.request': 'Erreur de requête', 'error.thinking': 'Je réfléchis…',
-            'error.network': 'Réseau instable', 'error.general': 'Une erreur est survenue',
+            'error.network': 'Réseau instable', 'error.offline': 'Hors ligne', 'error.general': 'Une erreur est survenue',
             'error.offline_bar': 'Hors ligne',
             'misc.exported': 'Exporté', 'misc.export_backup': 'Backup',
             'misc.canvas_from': 'D\'un inconnu de nuit', 'misc.canvas_brand': 'Bouteille de Vœux',
@@ -838,15 +894,25 @@ const I18n = (function() {
         }
     };
 
-    var _lang = localStorage.getItem(STORAGE_KEY) || DEFAULT_LANG;
+    // Auto-detect browser language on first visit
+    var _lang = localStorage.getItem(STORAGE_KEY);
+    if (!_lang) {
+        var browserLang = (navigator.language || navigator.userLanguage || '').toLowerCase().slice(0, 2);
+        _lang = t[browserLang] ? browserLang : DEFAULT_LANG;
+        localStorage.setItem(STORAGE_KEY, _lang);
+    }
     if (!t[_lang]) _lang = DEFAULT_LANG;
+
+    function _escHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
 
     function translate(key, vars) {
         var dict = t[_lang] || t[DEFAULT_LANG];
         var str = dict[key] || t[DEFAULT_LANG][key] || key;
         if (vars) {
             Object.keys(vars).forEach(function(k) {
-                str = str.replace(new RegExp('\\{\\{' + k + '\\}\\}', 'g'), vars[k]);
+                str = str.replace(new RegExp('\\{\\{' + k + '\\}\\}', 'g'), _escHtml(vars[k]));
             });
         }
         return str;
@@ -864,16 +930,17 @@ const I18n = (function() {
     function getLanguages() { return LANGUAGES; }
 
     function applyToDOM() {
-        document.querySelectorAll('[data-i18n]').forEach(function(el) {
+        // Single pass: collect all elements with any i18n attribute
+        var els = document.querySelectorAll('[data-i18n], [data-i18n-placeholder], [data-i18n-aria]');
+        for (var i = 0; i < els.length; i++) {
+            var el = els[i];
             var key = el.getAttribute('data-i18n');
-            el.innerHTML = translate(key);
-        });
-        document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
-            el.placeholder = translate(el.getAttribute('data-i18n-placeholder'));
-        });
-        document.querySelectorAll('[data-i18n-aria]').forEach(function(el) {
-            el.setAttribute('aria-label', translate(el.getAttribute('data-i18n-aria')));
-        });
+            if (key) el.innerHTML = translate(key);  // intentional: some translations contain safe HTML
+            var ph = el.getAttribute('data-i18n-placeholder');
+            if (ph) el.placeholder = translate(ph);
+            var aria = el.getAttribute('data-i18n-aria');
+            if (aria) el.setAttribute('aria-label', translate(aria));
+        }
         document.title = translate('meta.title');
     }
 
@@ -977,14 +1044,14 @@ const I18n = (function() {
         ],
         ja: [
             { text: '23時まで残業。帰り道に満月を見て、急に疲れが少し薄れた。', mood: 'warm', icon: '🌙' },
-            { text: '母と電話した。「寒いから厚着して」って。布団の中で很长泣いた。', mood: 'warm', icon: '📞' },
-            { text: '今天初めての給料日。少ないけど、やっと母にプレゼントを買える。', mood: 'warm', icon: '🎁' },
+            { text: '母と電話した。「寒いから厚着して」って。布団の中でずっと泣いた。', mood: 'warm', icon: '📞' },
+            { text: '今日初めての給料日。少ないけど、やっと母にプレゼントを買える。', mood: 'warm', icon: '🎁' },
             { text: '母から冬服が届いた。ポケットにメモ：「寒いよ。母が想ってる」。', mood: 'warm', icon: '🧥' },
             { text: '一人で火鍋を食べた。「何名様ですか？」と聞かれて「一人です」。店員が一瞬表情を変えて、それから笑った。', mood: 'warm', icon: '🍲' },
-            { text: '道端で野良猫に会って、しゃがんで很久話しかけた。 somehow懂ってくれたみたい。', mood: 'warm', icon: '🐱' },
+            { text: '道端で野良猫に会って、しゃがんでしばらく話しかけた。 somehowわかってくれたみたい。', mood: 'warm', icon: '🐱' },
             { text: '午前4時の空、深い青からゆっくり明るくなる。不眠の夜に、一番美しい日の出を見た。', mood: 'warm', icon: '🌅' },
             { text: '3日かけて書いた手紙をやっと出した。結果がどうであれ、言いたかったことは伝えた。', mood: 'warm', icon: '✉️' },
-            { text: '5年��った猫が今天亡くなった。一番辛い时期を一緒に過ごしてくれたのに、引き止められなかった。', mood: 'warm', icon: '🐾' },
+            { text: '5年飼った猫が今日亡くなった。一番辛い時期を一緒に過ごしてくれたのに、引き止められなかった。', mood: 'warm', icon: '🐾' },
             { text: '母から電話：父が入院した。休みを取って帰る。どうにかうまくいくように。', mood: 'warm', icon: '💛' },
             { text: '好きな人に告白して振られた。でも話した瞬間、反而気持ちが軽くなった。', mood: 'sad', icon: '💔' },
             { text: '別れて3ヶ月。いつものタピオカ店を通り過ぎたが、我慢できずに中に入った。', mood: 'sad', icon: '🧋' },

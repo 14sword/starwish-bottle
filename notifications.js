@@ -20,7 +20,7 @@ function configure() {
 
 async function subscribe(userId, subscription) {
     if (!subscription || !subscription.endpoint || !subscription.keys) {
-        throw new Error('无效订阅数据');
+        return Promise.reject(new Error('无效订阅数据'));
     }
     const subs = getCollection('subscriptions');
     await subs.updateOne(
@@ -40,7 +40,7 @@ async function sendToUser(userId, title, body) {
     const subs = getCollection('subscriptions');
     const subscriptions = await subs.find({ userId }).toArray();
 
-    for (const sub of subscriptions) {
+    const results = await Promise.allSettled(subscriptions.map(async (sub) => {
         try {
             await webPush.sendNotification(sub.subscription, JSON.stringify({ title, body, icon: '/icon.svg' }));
         } catch (e) {
@@ -50,7 +50,10 @@ async function sendToUser(userId, title, body) {
                 console.warn(`[Push] 发送失败 (${sub.userId}):`, e.statusCode || e.message);
             }
         }
-    }
+    }));
+
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed > 0) console.warn(`[Push] ${failed}/${results.length} 通知发送失败`);
 }
 
 // Notification triggers

@@ -11,6 +11,26 @@ const UserSystem = (function() {
 
     function setCloudKey(key) { cloudKey = key; }
 
+    function hashPassword(pw) {
+        // SubtleCrypto SHA-256 — browser-native, not reversible
+        // Falls back to basic hash for very old browsers
+        if (typeof crypto !== 'undefined' && crypto.subtle) {
+            return crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw))
+                .then(function(buf) {
+                    return Array.from(new Uint8Array(buf)).map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+                });
+        }
+        // Fallback: DJB2 + FNV-1a hybrid (non-crypto, but better than XOR)
+        var h1 = 5381, h2 = 2166136261;
+        for (var i = 0; i < pw.length; i++) {
+            var c = pw.charCodeAt(i);
+            h1 = ((h1 << 5) + h1 + c) | 0;
+            h2 = (h2 ^ c) | 0;
+            h2 = (h2 + (h2 << 1)) | 0;
+        }
+        return Promise.resolve(((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')));
+    }
+
     // ── Users Registry (localStorage) ──
     function getAllUsers() {
         try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); }
@@ -35,6 +55,12 @@ const UserSystem = (function() {
     function saveUser(user) {
         localStorage.setItem(USER_KEY, JSON.stringify(user));
         localStorage.setItem(LAST_USER_KEY, user.id);
+        // Also persist to users registry so autoLogin can find this user
+        if (user.id) {
+            var all = getAllUsers();
+            all[user.id] = user;
+            saveAllUsers(all);
+        }
     }
 
     // ── Avatar Generation ──
@@ -48,7 +74,7 @@ const UserSystem = (function() {
     }
 
     // ── Local signup (offline fallback) ──
-    function localSignup(nickname) {
+    function localSignup(nickname, hashedPw) {
         var all = getAllUsers();
         if (Object.keys(all).length >= 5) return null;
         var ids = Object.keys(all);
@@ -58,7 +84,9 @@ const UserSystem = (function() {
         var user = {
             id: 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             nickname: nickname,
+            pwHash: hashedPw || '',
             avatar: generateAvatar(nickname),
+            plan: 'free',
             createdAt: new Date().toISOString()
         };
         all[user.id] = user;
@@ -71,7 +99,8 @@ const UserSystem = (function() {
     async function signup(nickname, password) {
         nickname = sanitizeNickname(nickname);
         if (!nickname) return null;
-        password = password || 'demo'; // default password for demo mode
+        if (!password) return null;
+        var hashed = await hashPassword(password);
 
         try {
             var res = await API.post('/api/auth/signup', { nickname: nickname, password: password });
@@ -79,7 +108,8 @@ const UserSystem = (function() {
                 var data = await res.json();
                 if (data.accessToken) {
                     API.setTokens(data.accessToken, data.refreshToken);
-                    var user = { id: data.userId || data._id, nickname: nickname, avatar: generateAvatar(nickname), createdAt: new Date().toISOString() };
+                    var srvUser = data.user || {};
+                    var user = { id: srvUser.id || data.userId || data._id, nickname: srvUser.nickname || nickname, avatar: srvUser.avatar || generateAvatar(nickname), plan: srvUser.plan || 'free', createdAt: srvUser.createdAt || data.createdAt || new Date().toISOString() };
                     saveUser(user);
                     return user;
                 }
@@ -87,22 +117,26 @@ const UserSystem = (function() {
             // API failed — fallback to local
         } catch (e) { /* offline */ }
 
-        return localSignup(nickname);
+        return localSignup(nickname, hashed);
     }
 
     // ── Login: API first, localStorage fallback ──
     async function login(nickname, password) {
         nickname = sanitizeNickname(nickname);
         if (!nickname) return null;
-        password = password || 'demo';
+        if (!password) return null;
+        var hashed = await hashPassword(password);
 
         try {
             var res = await API.post('/api/auth/login', { nickname: nickname, password: password });
             if (res.ok) {
                 var data = await res.json();
                 if (data.accessToken) {
+                    // Clear old tokens only after successful server login
+                    API.clearTokens();
                     API.setTokens(data.accessToken, data.refreshToken);
-                    var user = { id: data.userId || data._id, nickname: nickname, avatar: generateAvatar(nickname), createdAt: data.createdAt || new Date().toISOString() };
+                    var srvUser = data.user || {};
+                    var user = { id: srvUser.id || data.userId || data._id, nickname: srvUser.nickname || nickname, avatar: srvUser.avatar || generateAvatar(nickname), plan: srvUser.plan || 'free', createdAt: srvUser.createdAt || data.createdAt || new Date().toISOString() };
                     saveUser(user);
                     return user;
                 }
@@ -113,21 +147,35 @@ const UserSystem = (function() {
         var all = getAllUsers();
         var ids = Object.keys(all);
         for (var i = 0; i < ids.length; i++) {
-            if (all[ids[i]].nickname === nickname) {
-                saveUser(all[ids[i]]);
-                return all[ids[i]];
+            var u = all[ids[i]];
+            if (u.nickname === nickname && u.pwHash === hashed) {
+                saveUser(u);
+                return u;
             }
         }
-        return localSignup(nickname);
+        return localSignup(nickname, hashed);
     }
 
     function switchUser(userId) {
         var all = getAllUsers();
         if (all[userId]) {
+            API.clearTokens();
             saveUser(all[userId]);
             return all[userId];
         }
         return null;
+    }
+
+    function changePassword(newHash) {
+        var user = getUser();
+        if (!user) return;
+        user.pwHash = newHash;
+        saveUser(user);
+        var all = getAllUsers();
+        if (all[user.id]) {
+            all[user.id].pwHash = newHash;
+            saveAllUsers(all);
+        }
     }
 
     function logout() {
@@ -151,8 +199,17 @@ const UserSystem = (function() {
                         var all = getAllUsers();
                         if (all[lastId]) { saveUser(all[lastId]); return all[lastId]; }
                     }
-                    // Token refreshed but no local user — create minimal user
-                    return { id: 'api_user', nickname: '用户', avatar: generateAvatar('用户'), createdAt: new Date().toISOString() };
+                    // Token refreshed but no local user — fetch real profile from server
+                    try {
+                        var profileRes = await API.get('/api/user/profile');
+                        if (profileRes.ok) {
+                            var profileData = await profileRes.json();
+                            var user = { id: profileData.id || profileData._id, nickname: profileData.nickname || '用户', avatar: profileData.avatar || generateAvatar(profileData.nickname || '用户'), plan: profileData.plan || 'free', createdAt: profileData.createdAt || new Date().toISOString() };
+                            saveUser(user);
+                            return user;
+                        }
+                    } catch (e) { /* profile fetch failed */ }
+                    return null;
                 }
             } catch (e) { /* refresh failed */ }
         }
@@ -166,6 +223,49 @@ const UserSystem = (function() {
             }
         }
         return null;
+    }
+
+    // Try to recover API tokens when server becomes available
+    // Called after offline login when server is back
+    async function recoverTokens() {
+        if (API._token) return true; // Already have a token
+        if (API._refreshToken) {
+            var ok = await API._refreshAccessToken();
+            if (ok) return true;
+        }
+        // No tokens — try re-login with stored credentials
+        var user = getUser();
+        if (!user || !user.pwHash) return false;
+        // We can't re-login without the plaintext password
+        // Signal the caller to prompt re-login
+        return false;
+    }
+
+    // Try to register local user on server (for offline-created accounts)
+    async function tryServerRegister(nickname, password) {
+        if (API._token) return true; // Already have a token
+        try {
+            var res = await API.post('/api/auth/signup', { nickname: nickname, password: password });
+            if (res.ok) {
+                var data = await res.json();
+                if (data.accessToken) {
+                    API.setTokens(data.accessToken, data.refreshToken);
+                    var srvUser = data.user || {};
+                    var user = getUser();
+                    if (user) {
+                        user.id = srvUser.id || data.userId || data._id;
+                        saveUser(user);
+                        // Update users registry with new server ID
+                        var all = getAllUsers();
+                        delete all[user.id];
+                        all[user.id] = user;
+                        saveAllUsers(all);
+                    }
+                    return true;
+                }
+            }
+        } catch (e) { /* offline */ }
+        return false;
     }
 
     function getUserList() {
@@ -182,10 +282,10 @@ const UserSystem = (function() {
     function syncToCloud(localLetters) {
         var cloud = getCloudLetters();
         var existingKeys = new Set(cloud.map(function(l) {
-            return (l.input || '').slice(0, 50) + '|' + (l.date || '').slice(0, 10);
+            return (l.input || '').slice(0, 100) + '|' + (l.date || '');
         }));
         localLetters.forEach(function(l) {
-            var key = (l.input || '').slice(0, 50) + '|' + (l.date || '').slice(0, 10);
+            var key = (l.input || '').slice(0, 100) + '|' + (l.date || '');
             if (!existingKeys.has(key)) {
                 cloud.push(l);
                 existingKeys.add(key);
@@ -269,6 +369,9 @@ const UserSystem = (function() {
         getCloudLetters: getCloudLetters,
         syncToCloud: syncToCloud,
         getStats: getStats,
+        changePassword: changePassword,
+        recoverTokens: recoverTokens,
+        tryServerRegister: tryServerRegister,
         deleteAccount: deleteAccount,
         exportData: exportData
     };

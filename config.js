@@ -72,7 +72,7 @@ const config = {
 
     // Rate limiting
     rateLimitWindow: 60000,
-    rateLimitMax: 20,
+    rateLimitMax: 50,
     rateLimitMaxAI: 10,
 
     // Version

@@ -7,6 +7,11 @@ const MoodTracker = (function() {
 
     function setStorageKey(key) { storageKey = key; }
 
+    function esc(s) {
+        if (!s) return '';
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     const MOOD_COLORS = {
         vent: '#5c7cfa',
         overthink: '#748ffc',
@@ -48,11 +53,19 @@ const MoodTracker = (function() {
             if (res.ok) {
                 var data = await res.json();
                 if (data.moods && data.moods.length) {
-                    var normalized = data.moods.map(function(m) {
-                        return { mood: m.mood, text: m.text || '', date: m.date || m.createdAt || new Date().toISOString() };
+                    var serverMoods = data.moods.map(function(m) {
+                        return { mood: m.mood, text: m.text || '', date: m.date || m.createdAt || toLocalDate(new Date()) };
                     });
-                    saveMoods(normalized);
-                    return normalized;
+                    // Merge: keep local moods not yet on server, then add server moods
+                    var local = getMoods();
+                    function _dateKey(d) { return String(d).slice(0, 10); }
+                    var serverDates = new Set(serverMoods.map(function(m) { return _dateKey(m.date) + '|' + m.mood; }));
+                    var unsynced = local.filter(function(m) { return !serverDates.has(_dateKey(m.date) + '|' + m.mood); });
+                    var merged = unsynced.concat(serverMoods);
+                    merged.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+                    if (merged.length > 365) merged = merged.slice(0, 365);
+                    saveMoods(merged);
+                    return merged;
                 }
             }
         } catch (e) { /* offline */ }
@@ -87,7 +100,7 @@ const MoodTracker = (function() {
         moods.push({
             mood: mood,
             text: text || '',
-            date: new Date().toISOString()
+            date: toLocalDate(new Date())
         });
         // Keep last 365 entries
         if (moods.length > 365) moods = moods.slice(-365);
@@ -157,11 +170,11 @@ const MoodTracker = (function() {
 
         var html = '<div class="mood-calendar">';
         html += '<div class="cal-header">';
-        html += '<span class="cal-title">' + (month + 1) + I18n.t('mood.month_suffix') + ' ' + year + '</span>';
+        html += '<span class="cal-title">' + (month + 1) + esc(I18n.t('mood.month_suffix')) + ' ' + year + '</span>';
         html += '</div>';
         html += '<div class="cal-weekdays">';
         var weekdays = [I18n.t('mood.week_sun'), I18n.t('mood.week_mon'), I18n.t('mood.week_tue'), I18n.t('mood.week_wed'), I18n.t('mood.week_thu'), I18n.t('mood.week_fri'), I18n.t('mood.week_sat')];
-        weekdays.forEach(function(w) { html += '<span>' + w + '</span>'; });
+        weekdays.forEach(function(w) { html += '<span>' + esc(w) + '</span>'; });
         html += '</div>';
         html += '<div class="cal-grid">';
 
@@ -176,7 +189,8 @@ const MoodTracker = (function() {
             var color = dayMoods ? MOOD_COLORS[dayMoods[dayMoods.length - 1]] : '';
             var cls = 'cal-day' + (isToday ? ' today' : '') + (color ? ' active' : '');
             var style = color ? 'background:' + color + '30;border-color:' + color + '60;' : '';
-            html += '<span class="' + cls + '" style="' + style + '" title="' + (dayMoods ? dayMoods.length + I18n.t('mood.records') : '') + '">' + d + '</span>';
+            var title = dayMoods ? dayMoods.length + esc(I18n.t('mood.records')) : '';
+            html += '<span class="' + cls + '" style="' + style + '" title="' + esc(title) + '">' + d + '</span>';
         }
 
         html += '</div></div>';
@@ -208,12 +222,12 @@ const MoodTracker = (function() {
 
         // Build HTML
         var html = '<div class="mood-trend">';
-        html += '<div class="trend-title">' + I18n.t('mood.trend_title', {days: days}) + '</div>';
+        html += '<div class="trend-title">' + esc(I18n.t('mood.trend_title', {days: days})) + '</div>';
         html += '<div class="trend-canvas-wrap"><canvas class="trend-canvas" width="600" height="220"></canvas></div>';
         // Legend
         html += '<div class="trend-legend">';
         moodOrder.forEach(function(k) {
-            html += '<span class="trend-legend-item"><span class="trend-legend-dot" style="background:' + MOOD_COLORS[k] + '"></span>' + getMoodLabels()[k] + '</span>';
+            html += '<span class="trend-legend-item"><span class="trend-legend-dot" style="background:' + MOOD_COLORS[k] + '"></span>' + esc(getMoodLabels()[k]) + '</span>';
         });
         html += '</div></div>';
         container.innerHTML = html;
@@ -221,9 +235,17 @@ const MoodTracker = (function() {
         // Draw on canvas
         var canvas = container.querySelector('.trend-canvas');
         if (!canvas) return;
+        var dpr = window.devicePixelRatio || 1;
+        var W = canvas.clientWidth * dpr;
+        var H = canvas.clientHeight * dpr;
+        canvas.width = W;
+        canvas.height = H;
+        canvas.style.width = canvas.clientWidth + 'px';
+        canvas.style.height = canvas.clientHeight + 'px';
         var ctx = canvas.getContext('2d');
-        var W = canvas.width;
-        var H = canvas.height;
+        ctx.scale(dpr, dpr);
+        W = W / dpr;
+        H = H / dpr;
         var padX = 40;
         var padTop = 20;
         var padBot = 36;
@@ -374,15 +396,15 @@ const MoodTracker = (function() {
 
         var html = '<div class="mood-stats">';
         html += '<div class="stats-row">';
-        html += '<div class="stat-pill"><span class="stat-val">' + total + '</span><span class="stat-lbl">' + I18n.t('mood.stat_total') + '</span></div>';
-        html += '<div class="stat-pill"><span class="stat-val">' + streak + '</span><span class="stat-lbl">' + I18n.t('mood.stat_streak') + '</span></div>';
+        html += '<div class="stat-pill"><span class="stat-val">' + total + '</span><span class="stat-lbl">' + esc(I18n.t('mood.stat_total')) + '</span></div>';
+        html += '<div class="stat-pill"><span class="stat-val">' + streak + '</span><span class="stat-lbl">' + esc(I18n.t('mood.stat_streak')) + '</span></div>';
         html += '</div>';
         html += '<div class="mood-freq">';
         Object.keys(stats).forEach(function(k) {
             if (stats[k] === 0) return;
             var pct = total > 0 ? Math.round(stats[k] / total * 100) : 0;
             html += '<div class="freq-row">';
-            html += '<span class="freq-label" style="color:' + MOOD_COLORS[k] + '">' + getMoodLabels()[k] + '</span>';
+            html += '<span class="freq-label" style="color:' + MOOD_COLORS[k] + '">' + esc(getMoodLabels()[k]) + '</span>';
             html += '<div class="freq-bar-bg"><div class="freq-bar" style="width:' + pct + '%;background:' + MOOD_COLORS[k] + '"></div></div>';
             html += '<span class="freq-pct">' + pct + '%</span>';
             html += '</div>';
