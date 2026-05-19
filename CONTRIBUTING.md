@@ -1,62 +1,54 @@
 # Contributing Guide
 
-感谢你对星愿瓶项目的关注！
+感谢你对星愿瓶项目感兴趣！
 
-## 提交流程
+## 工作流程
 
 1. Fork 本仓库
-2. 创建功能分支 (`git checkout -b feature/amazing-feature`)
+2. 创建特性分支 (`git checkout -b feature/amazing-feature`)
 3. 提交更改 (`git commit -m 'feat: add amazing feature'`)
 4. 推送到分支 (`git push origin feature/amazing-feature`)
 5. 创建 Pull Request
 
 ## Commit Message 规范
 
-本项目使用约定式提交（Conventional Commits）：
+请遵循以下格式：
 
 | 类型 | 说明 |
 |------|------|
 | `feat` | 新功能 |
-| `fix` | 修复 Bug |
+| `fix` | 修复 bug |
 | `docs` | 文档修改 |
-| `style` | 格式修改（不影响代码逻辑） |
+| `style` | 代码格式（不影响功能） |
 | `refactor` | 代码重构 |
-| `test` | 测试相关 |
-| `chore` | 构建/工具链变更 |
+| `test` | 添加或修改测试 |
+| `chore` | 构建/工具/依赖维护 |
 
 示例：
 
 ```bash
-feat: add multi-turn conversation support
-fix: resolve token refresh race condition
+feat: add wechat login
+fix: resolve drift bottle animation bug
 docs: update API documentation
-refactor: extract AI provider rotation into separate module
-test: add edge case tests for letter CRUD
-```
-
-## 开发环境
-
-```bash
-# 安装依赖
-npm install
-
-# 启动开发服务器
-node server.js
-
-# 运行测试
-npm test
+refactor: extract middleware chain from server.js
 ```
 
 ## 代码风格
 
-- 使用 4 空格缩进
-- 遵循项目现有的代码风格
-- 变量和函数使用 camelCase 命名
-- 保持函数简短、单一职责
+- 使用 Vanilla JavaScript，无框架依赖
+- 前端模块通过全局对象暴露（如 `API`、`UserSystem`、`I18n`）
+- 后端使用 Node.js 原生 HTTP 模块
+- 所有新增功能需同步更新 6 语言翻译键值（`i18n.js`）
+- 提交前运行 `npm test` 确保所有测试通过
 
-## Pull Request 要求
+## Pull Request 规范
 
-- PR 描述清楚做了什么、为什么做
-- 涉及 API 变更需更新相关文档
-- 新功能需包含基本测试
-- 确保现有测试全部通过
+- PR 标题使用上述 commit message 格式
+- 描述清楚做了什么、为什么做、怎么测试
+- 涉及 UI 变更请附截图
+- 涉及 API 变更请更新相关文档
+
+## Issue 规范
+
+- Bug 报告：描述复现步骤、期望行为、实际行为、环境信息
+- 功能建议：描述使用场景、期望效果

@@ -5,26 +5,11 @@ logs/
 dist/
 build/
 *.log
+*.tmp
 .DS_Store
 Thumbs.db
-*.tmp
-
-# IDE
-.trae/
+coverage/
 .vscode/
 .idea/
-
-# Coverage
-coverage/
-
-# Test data
-data/memory-db.json
-
-# Internal dev docs
+.trae/
 expert-sprint/
-install_all_skills.sh
-test-checkout-bug.js
-
-# Capacitor generated
-android/
-ios/
