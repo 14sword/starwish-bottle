@@ -12,4 +12,5 @@ coverage/
 .vscode/
 .idea/
 .trae/
+.claude/
 expert-sprint/

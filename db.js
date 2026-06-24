@@ -20,6 +20,10 @@ async function connect() {
 
     _connectPromise = (async () => {
         try {
+            if (process.env.FORCE_MEMORY_DB === '1') {
+                throw new Error('FORCE_MEMORY_DB enabled');
+            }
+
             // Dynamic import with timeout to handle Node.js v25+ require() hangs
             const mongodb = await Promise.race([
                 import('mongodb'),

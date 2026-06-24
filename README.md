@@ -14,7 +14,7 @@
 
 <br>
 
-**[在线体验](http://localhost:3000)** · **[报告 Bug](https://github.com/xieqing/starwish-bottle/issues)** · **[参与贡献](#-贡献指南)**
+**[在线体验](http://localhost:3000)** · **[报告 Bug](https://github.com/14sword/starwish-bottle/issues)** · **[参与贡献](#-贡献指南)**
 
 </div>
 
@@ -76,30 +76,35 @@
 
 ## 🚀 快速开始
 
-### 环境要求
+### 方法一：使用 Homebrew 快捷启动（推荐 💡）
+如果您是 macOS 用户，可以直接通过项目内置的 Homebrew 脚本一键启动：
+```bash
+# 赋予启动脚本执行权限并启动（会自动检查并拉起 MongoDB 数据库服务）
+chmod +x ./homebrew/starwish-bottle-launcher.sh
+./homebrew/starwish-bottle-launcher.sh
+```
+或者，您也可以直接通过 Homebrew 安装为系统全局命令并启动守护服务：
+```bash
+# 安装远程 Formula
+brew install https://raw.githubusercontent.com/14sword/starwish-bottle/main/homebrew/starwish-bottle.rb
 
+# 启动常驻后台服务
+brew services start starwish-bottle
+```
+
+### 方法二：本地手动启动
+
+#### 1. 环境要求
 - Node.js >= 16
-- MongoDB (可选，不配则用 localStorage 降级)
+- MongoDB (可选，不配则用 localStorage 内存数据库降级)
 - npm 或 yarn
 
-### 安装依赖
-
+#### 2. 安装并启动
 ```bash
 git clone https://github.com/14sword/starwish-bottle.git
 cd starwish-bottle
 npm install
-```
-
-### 配置环境变量
-
-```bash
-cp .env.example .env
-# 编辑 .env，填入你的 API 密钥（不填也能跑，会用示例数据）
-```
-
-### 启动项目
-
-```bash
+cp .env.example .env  # 编辑 .env 并填入 API 密钥
 node server.js
 # 浏览器打开 http://localhost:3000
 ```
